@@ -74,7 +74,7 @@
       this.checkpointEvent = false; this.roadCurv = 0; this._driftGrace = 0;
       this.checkpoints = 0; this.nextCheckpointS = 400.0;
       this.inPuddle = false; this.puddleIntensity = 0.0;
-      this.driftHoldTimer = 0.0; this.autoDemo = true;
+      this.driftHoldTimer = 0.0; this.autoDemo = true; this.handbrakeAmt = 0.0;
       this.prevThrottle = 0.0; this.backfireEvent = false;
       // Reverse gear state: 'D' = drive, 'R' = reverse. The gear selector only
       // accepts a shift once the car has actually come to a stop.
@@ -299,7 +299,7 @@
       const vergeThreshold = PV.TRACK_CFG.ROAD_HALF_W - 0.95;
       const onShoulder = Math.abs(this.lat) > vergeThreshold;
       this.onVerge = onShoulder;
-      const surfaceGrip = baseMu * (1.0 - segWet * 0.16) * (this.inPuddle ? 0.74 : 1.0) * (onShoulder ? 0.68 : 1.0);
+      const surfaceGrip = baseMu * (1.0 - segWet * 0.16) * (this.inPuddle ? 0.82 : 1.0) * (onShoulder ? 0.68 : 1.0);
       this.gripFactor = surfaceGrip;
       this.surfaceType = this.inPuddle ? 'water' : (onShoulder ? 'mud' : (isTarmac ? 'tarmac' : (tId === 1 ? 'snow' : 'gravel')));
 
@@ -325,7 +325,11 @@
       const loadR = Math.max(mass * 1.4, staticLoad - loadTransfer);
 
       // Speed-sensitive front wheel steer angle delta (+delta = front wheels point LEFT in RH Y-Up)
-      const maxSteer = 0.60 / (1.0 + Math.abs(this.vLong) * 0.032);
+      // Speed-sensitive lock. The old 1/(1+0.032v) curve still allowed 14 deg of front
+      // wheel at 155 km/h (a real car uses 5-7), so a keyboard flick rotated the car at
+      // 2 g and threw it at the barrier. 1/(1+0.085v) gives ~7 deg at 155 km/h and keeps
+      // a full 34 deg of lock for hairpins.
+      const maxSteer = 0.60 / (1.0 + Math.abs(this.vLong) * 0.085);
       const curSlip = Math.atan2(this.vLat, Math.max(4.0, Math.abs(this.vLong)));
       // Natural self-aligning pneumatic caster assist (helps keyboard drivers hold & catch slides smoothly)
       const casterAssist = (Math.abs(curSlip) > 0.08 && !this.autoDemo)
@@ -353,7 +357,12 @@
       const muF = surfaceGrip * (brake > 0.7 && Math.abs(this.vLong) > 16 ? 0.90 : 1.02);
       const isCounterSteer = Math.abs(curSlip) > 0.10 && (this.steerInput * curSlip < -0.02);
       this.counterSteerActive = isCounterSteer;
-      const rearMod = handbrake ? 0.25 : (isCounterSteer ? 1.06 : (1.0 - throttle * 0.14 - Math.max(0, this.weightShift) * 0.16));
+      // Handbrake: the rear tyres lose grip over ~90 ms instead of instantly. The old
+      // one-frame 75 % grip cut snapped the chassis into a 75 deg spin inside 1 s and
+      // made the slide impossible to catch on a keyboard.
+      this.handbrakeAmt = Math.min(1.0, Math.max(0.0, (this.handbrakeAmt || 0) + (handbrake ? 1 : -1) * clampedDt / 0.09));
+      const hbGrip = 1.0 - 0.72 * this.handbrakeAmt;
+      const rearMod = Math.max(0.24, hbGrip * (isCounterSteer ? 1.06 : (1.0 - throttle * 0.14 - Math.max(0, this.weightShift) * 0.16)));
       const muR = Math.max(0.20, surfaceGrip * rearMod);
 
       const FyF = -loadF * muF * pacejka(alphaF, paceB, paceC) * lowSpdBlend;
@@ -367,16 +376,24 @@
       // REVERSE GEAR: the accelerator always pushes the car along the CURRENT gear direction and every
       // braking / drag term opposes the ACTUAL motion, so the very same equations also describe the car
       // rolling backwards down a hill.
-      const maxSpeed = this.boosting ? 55.5 : 43.0;
+      const maxSpeed = this.boosting ? 50.0 : 45.0;
       const revMaxSpeed = 6.5;
-      const torqueCurve = 1.0 + 0.36 * Math.max(0.0, 1.0 - Math.abs(this.vLong) / 40.0);
-      const driveMag = reversing
-        ? throttle * 8.0 * torqueCurve * (0.68 + 0.32 * surfaceGrip)
-        : throttle * (this.boosting ? 25.5 : 19.2) * torqueCurve * (0.68 + 0.32 * surfaceGrip);
+      // Drive force: a power-limited curve that falls off with speed, then hard-capped
+      // by what the tyres can actually put down (mu * normal load). The old tune made
+      // ~2.5 g of drive force - 0-100 km/h in 1.4 s, top speed in 2.5 s - which erased
+      // every trace of throttle modulation. Target: 0-100 in ~4.5 s, Vmax ~150 km/h.
+      const speedFracLong = Math.min(1.0, Math.abs(this.vLong) / maxSpeed);
+      const torqueCurve = 1.0 - 0.40 * speedFracLong;
+      const driveRaw = reversing
+        ? throttle * 6.2 * (0.62 + 0.38 * surfaceGrip)
+        : throttle * (this.boosting ? 12.2 : 9.9) * torqueCurve * (0.70 + 0.30 * surfaceGrip);
+      const tractionCap = surfaceGrip * gAcc * 0.92;
+      const driveMag = Math.min(driveRaw, tractionCap);
       const driveAccel = reversing ? -driveMag : driveMag;
-      const brakeMag = brake * 26.5 * (0.55 + 0.45 * surfaceGrip) + (handbrake ? 5.8 * (0.5 + 0.5 * surfaceGrip) : 0.0);
+      const brakeGripCap = surfaceGrip * gAcc * 1.15;
+      const brakeMag = Math.min(brake * 13.5 + (handbrake ? 4.0 : 0.0), brakeGripCap);
       const engineBrakeMag = (throttle < 0.08 && Math.abs(this.vLong) > 1.5) ? (1.35 + Math.abs(this.vLong) * 0.028) : 0.0;
-      const rollDrag = 0.48 + (onShoulder ? 4.4 : 0.0) + (this.inPuddle ? 3.0 * this.puddleIntensity : 0.0);
+      const rollDrag = 0.48 + (onShoulder ? 4.4 : 0.0) + (this.inPuddle ? 1.3 * this.puddleIntensity : 0.0);
       const aeroDrag = 0.0022 * this.vLong * Math.abs(this.vLong);
       const gradeForce = gAcc * Math.sin(sp.pitch || 0) * 0.72;
       const cornerInducedDrag = (Math.abs(FyF * sinD) * 0.45 + Math.abs(FyR * Math.sin(curSlip)) * 0.26) / mass;
@@ -394,6 +411,9 @@
         - this.vLat * this.yawRate * 0.35;
       const hydroTug = this.inPuddle ? Math.sin(this.s * 0.75) * 1.45 * this.puddleIntensity * lowSpdBlend : 0.0;
       const vergeTug = onShoulder ? Math.sign(this.lat) * 1.25 * lowSpdBlend : 0.0;
+      // Body-frame lateral acceleration. NOTE: with e1=fwd, e2=right and omega=+r*up the
+      // kinematics are a_lat = v_dot - u*r, so v_dot = F_lat/m + u*r. The PLUS sign is
+      // correct here (a minus sign was measured to spin the car into the barrier).
       let aLat = (FyF * cosD + FyR) / mass + this.vLong * this.yawRate + hydroTug + vergeTug;
       // Reverse gear: light stability control (ESP). Backing up at low speed with a
       // skewed chassis would otherwise swing the tail out, so the lateral velocity is
@@ -433,10 +453,11 @@
       this.lat += dLatDt * clampedDt;
       this.latVel = dLatDt;
       this.headingErr += this.yawRate * clampedDt - roadCurv * dsStep;
-      // Keep car oriented forward along the stage (±68 deg envelope prevents backwards lockups)
-      if (Math.abs(this.headingErr) > 1.18) {
-        this.headingErr = Math.sign(this.headingErr) * 1.18;
-        this.yawRate *= 0.45;
+      // Keep the chassis inside a +/-83 deg envelope. The old 68 deg clamp fired during
+      // ordinary handbrake slides and pinned the car sideways with a dead wheel.
+      if (Math.abs(this.headingErr) > 1.45) {
+        this.headingErr = Math.sign(this.headingErr) * 1.45;
+        this.yawRate *= 0.55;
       }
 
       // 5. ZONE 3: TRUE OBB BARRIER COLLISION (Normal Impact Impulse, Scrape Friction & Heading Deflection)
@@ -600,7 +621,11 @@
       this.wheelSpin += ((reversing ? this.vLong : this.speed) / 0.375) * clampedDt;
 
       const rutWave = Math.sin(this.s * 0.22) * 0.5 + 0.5;
-      this.inPuddle = (spNow.seg.type === 'water_crossing') || (rutWave > 0.44 && Math.abs(this.lat) < 3.8);
+      // Puddles sit in the ruts near the road edges and cover ~8 % of the stage. The old
+      // rutWave > 0.44 test flooded 54 % of the road, so the car was randomly losing 26 %
+      // of its grip and 2 m/s2 to drag - the single biggest source of "the car feels
+      // unpredictable".
+      this.inPuddle = (spNow.seg.type === 'water_crossing') || (rutWave > 0.86 && Math.abs(this.lat) > 1.1 && Math.abs(this.lat) < 3.8);
       this.puddleIntensity += ((this.inPuddle ? (spNow.seg.type === 'water_crossing' ? 1.0 : 0.72) : 0.22) - this.puddleIntensity) * Math.min(1, clampedDt * 6.0);
 
       const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);

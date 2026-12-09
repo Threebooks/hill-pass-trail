@@ -12972,7 +12972,7 @@ this.lastBankedPts = 0; this.wallHitEvent = false; this.lostBankPts = 0;
 this.checkpointEvent = false; this.roadCurv = 0; this._driftGrace = 0;
 this.checkpoints = 0; this.nextCheckpointS = 400.0;
 this.inPuddle = false; this.puddleIntensity = 0.0;
-this.driftHoldTimer = 0.0; this.autoDemo = true;
+this.driftHoldTimer = 0.0; this.autoDemo = true; this.handbrakeAmt = 0.0;
 this.prevThrottle = 0.0; this.backfireEvent = false;
 this.gear = 'D'; this.gearLock = 0.0; this.gearShiftReason = '';
 this.perfectDriftEvent = false; this.checkpointWarned = false;
@@ -13134,7 +13134,7 @@ const paceC  = isTarmac ? 1.38 : (tId === 1 ? 1.24 : 1.30);
 const vergeThreshold = PV.TRACK_CFG.ROAD_HALF_W - 0.95;
 const onShoulder = Math.abs(this.lat) > vergeThreshold;
 this.onVerge = onShoulder;
-const surfaceGrip = baseMu * (1.0 - segWet * 0.16) * (this.inPuddle ? 0.74 : 1.0) * (onShoulder ? 0.68 : 1.0);
+const surfaceGrip = baseMu * (1.0 - segWet * 0.16) * (this.inPuddle ? 0.82 : 1.0) * (onShoulder ? 0.68 : 1.0);
 this.gripFactor = surfaceGrip;
 this.surfaceType = this.inPuddle ? 'water' : (onShoulder ? 'mud' : (isTarmac ? 'tarmac' : (tId === 1 ? 'snow' : 'gravel')));
 const liftOff = Math.max(0.0, (this.prevThrottleSmooth || 0) - throttle);
@@ -13153,7 +13153,7 @@ const staticLoad = mass * gAcc * 0.5 * vertScale;
 const loadTransfer = mass * gAcc * 0.18 * this.weightShift * vertScale;
 const loadF = Math.max(mass * 1.6, staticLoad + loadTransfer);
 const loadR = Math.max(mass * 1.4, staticLoad - loadTransfer);
-const maxSteer = 0.60 / (1.0 + Math.abs(this.vLong) * 0.032);
+const maxSteer = 0.60 / (1.0 + Math.abs(this.vLong) * 0.085);
 const curSlip = Math.atan2(this.vLat, Math.max(4.0, Math.abs(this.vLong)));
 const casterAssist = (Math.abs(curSlip) > 0.08 && !this.autoDemo)
 ? Math.max(-0.24, Math.min(0.24, -curSlip * 0.42))
@@ -13171,22 +13171,28 @@ const pacejka = (a, B, C) => Math.sin(C * Math.atan(B * a));
 const muF = surfaceGrip * (brake > 0.7 && Math.abs(this.vLong) > 16 ? 0.90 : 1.02);
 const isCounterSteer = Math.abs(curSlip) > 0.10 && (this.steerInput * curSlip < -0.02);
 this.counterSteerActive = isCounterSteer;
-const rearMod = handbrake ? 0.25 : (isCounterSteer ? 1.06 : (1.0 - throttle * 0.14 - Math.max(0, this.weightShift) * 0.16));
+this.handbrakeAmt = Math.min(1.0, Math.max(0.0, (this.handbrakeAmt || 0) + (handbrake ? 1 : -1) * clampedDt / 0.09));
+const hbGrip = 1.0 - 0.72 * this.handbrakeAmt;
+const rearMod = Math.max(0.24, hbGrip * (isCounterSteer ? 1.06 : (1.0 - throttle * 0.14 - Math.max(0, this.weightShift) * 0.16)));
 const muR = Math.max(0.20, surfaceGrip * rearMod);
 const FyF = -loadF * muF * pacejka(alphaF, paceB, paceC) * lowSpdBlend;
 const FyR = -loadR * muR * pacejka(alphaR, paceB * 0.96, paceC) * lowSpdBlend;
 const peakAlpha = 0.24;
 this.understeer += (Math.max(0, Math.min(1, (Math.abs(alphaF) - peakAlpha) / 0.38)) - (this.understeer || 0)) * Math.min(1, clampedDt * 8.0);
-const maxSpeed = this.boosting ? 55.5 : 43.0;
+const maxSpeed = this.boosting ? 50.0 : 45.0;
 const revMaxSpeed = 6.5;
-const torqueCurve = 1.0 + 0.36 * Math.max(0.0, 1.0 - Math.abs(this.vLong) / 40.0);
-const driveMag = reversing
-? throttle * 8.0 * torqueCurve * (0.68 + 0.32 * surfaceGrip)
-: throttle * (this.boosting ? 25.5 : 19.2) * torqueCurve * (0.68 + 0.32 * surfaceGrip);
+const speedFracLong = Math.min(1.0, Math.abs(this.vLong) / maxSpeed);
+const torqueCurve = 1.0 - 0.40 * speedFracLong;
+const driveRaw = reversing
+? throttle * 6.2 * (0.62 + 0.38 * surfaceGrip)
+: throttle * (this.boosting ? 12.2 : 9.9) * torqueCurve * (0.70 + 0.30 * surfaceGrip);
+const tractionCap = surfaceGrip * gAcc * 0.92;
+const driveMag = Math.min(driveRaw, tractionCap);
 const driveAccel = reversing ? -driveMag : driveMag;
-const brakeMag = brake * 26.5 * (0.55 + 0.45 * surfaceGrip) + (handbrake ? 5.8 * (0.5 + 0.5 * surfaceGrip) : 0.0);
+const brakeGripCap = surfaceGrip * gAcc * 1.15;
+const brakeMag = Math.min(brake * 13.5 + (handbrake ? 4.0 : 0.0), brakeGripCap);
 const engineBrakeMag = (throttle < 0.08 && Math.abs(this.vLong) > 1.5) ? (1.35 + Math.abs(this.vLong) * 0.028) : 0.0;
-const rollDrag = 0.48 + (onShoulder ? 4.4 : 0.0) + (this.inPuddle ? 3.0 * this.puddleIntensity : 0.0);
+const rollDrag = 0.48 + (onShoulder ? 4.4 : 0.0) + (this.inPuddle ? 1.3 * this.puddleIntensity : 0.0);
 const aeroDrag = 0.0022 * this.vLong * Math.abs(this.vLong);
 const gradeForce = gAcc * Math.sin(sp.pitch || 0) * 0.72;
 const cornerInducedDrag = (Math.abs(FyF * sinD) * 0.45 + Math.abs(FyR * Math.sin(curSlip)) * 0.26) / mass;
@@ -13229,9 +13235,9 @@ if (this.vLong < 0) this.vLong = 0;
 this.lat += dLatDt * clampedDt;
 this.latVel = dLatDt;
 this.headingErr += this.yawRate * clampedDt - roadCurv * dsStep;
-if (Math.abs(this.headingErr) > 1.18) {
-this.headingErr = Math.sign(this.headingErr) * 1.18;
-this.yawRate *= 0.45;
+if (Math.abs(this.headingErr) > 1.45) {
+this.headingErr = Math.sign(this.headingErr) * 1.45;
+this.yawRate *= 0.55;
 }
 const absHeadObb = Math.abs(this.headingErr);
 const obbHalfLat = 1.14 * Math.cos(absHeadObb) + 2.24 * Math.sin(absHeadObb);
@@ -13366,7 +13372,7 @@ this.gradePct = Math.round(Math.tan(this.pitch || 0) * 100);
 this.altitude = this.pos[1];
 this.wheelSpin += ((reversing ? this.vLong : this.speed) / 0.375) * clampedDt;
 const rutWave = Math.sin(this.s * 0.22) * 0.5 + 0.5;
-this.inPuddle = (spNow.seg.type === 'water_crossing') || (rutWave > 0.44 && Math.abs(this.lat) < 3.8);
+this.inPuddle = (spNow.seg.type === 'water_crossing') || (rutWave > 0.86 && Math.abs(this.lat) > 1.1 && Math.abs(this.lat) < 3.8);
 this.puddleIntensity += ((this.inPuddle ? (spNow.seg.type === 'water_crossing' ? 1.0 : 0.72) : 0.22) - this.puddleIntensity) * Math.min(1, clampedDt * 6.0);
 const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
 this.fwd = [sy, Math.sin(this.pitch), cy];

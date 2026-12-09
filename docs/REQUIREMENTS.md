@@ -26,12 +26,14 @@
 
 | 编号 | 日期 | 需求 | 状态 | 落地位置 / 备注 |
 |---|---|---|---|---|
-| REQ-001 | 2026-12-09 | 云端 CI 调通 | 搁置 | 首轮 run #1：JS 语法/构建/卫生 3 项已过；第 4 步 Playwright 软渲染 WebGL2 闸门超 20 分钟未结束，疑似 SwiftShader 太慢撞 600s 超时。用户决定暂停。恢复时优先：降 `--scene-quality low`、`playwright install --with-deps`、按步骤加 `timeout-minutes`、拆并行 job |
+| REQ-001 | 2026-12-09 | 云端 CI 调通 | 进行中 | run #1：JS 语法/构建/卫生 3 项已过；Playwright 软渲染 WebGL2 闸门超 20 分钟未结束（疑似 SwiftShader 太慢）。2026-12-10 复工：闸门降 `--scene-quality low --preset-renders 1 --boot-timeout 240`，每 job 加 `timeout-minutes`，拆 static / webgl-gates / probes 三条轨道，浏览器缓存，失败也上传 `gate_report.json` |
 | REQ-002 | 2026-12-09 | 建立需求文档并在本仓库内持续开发 | 已完成 | `AGENTS.md`、`docs/REQUIREMENTS.md` |
 | REQ-003 | 2026-12-09 | 最高画质只有 24–35 fps，需要优化到可玩 | 待排期 | 基线实测与方案见 `docs/PERFORMANCE.md`。结论：填充率瓶颈。首选动态分辨率（DRS），其次 MSAA→FXAA、阴影降档 |
 | REQ-004 | 2026-12-09 | 做成完整游戏：手机 + 电脑都能玩 | 待排期 | 产品方案见 `docs/GAME_DESIGN.md`（G1–G5 里程碑）。先做 G1 游戏骨架，移动端在 G5 |
 | REQ-005 | 2026-12-09 | 增加联机功能 | 待排期 | `docs/GAME_DESIGN.md` §3.5 + `docs/ROADMAP.md` P4；2–4 人房间码，复用 104 B 包与 Node ws |
 | REQ-006 | 2026-12-09 | 玩法不再只有无限跑，车辆不再单一 | 待排期 | `docs/GAME_DESIGN.md` §3.1–3.3：具名赛段 + 5 台车 + 计时赛/幽灵/对手赛/无尽/每日挑战。加车前需先抽 `PV.CarSpec` |
+| REQ-007 | 2026-12-10 | 完善 CI 调试（原文："完善cl调试"） | 进行中 | 与 REQ-001 合并推进：`.github/workflows/ci.yml` 三轨道重构；`qa/verify_gates.py` 新增 `--preset-renders`、启动失败报告、`[boot]`/`[gate4]`/`[gate5]` 计时日志 |
+| REQ-008 | 2026-12-10 | 手感与操控性全面重做（原文："现在的手感一点都不好"）；先手感/操控，再 bug，再新玩法，菜单/骨架/加车/联机全部后置 | 进行中 | 第一轮已完成：`src/rallycar.js` 纵向动力按抓地上限封顶 + 扭矩曲线、刹车按抓地封顶、渐进手刹（0.09 s 斜坡）、前轮锁角随车速收紧（155 km/h 14.4°→7.4°）、水洼判定覆盖 54%→8%。0–100 km/h 1.37→4.05 s。第二轮（转向输入曲线/回正、相机跟随、引擎与挡位手感）待做 |
 
 ## 待排期 / 未分配需求
 
