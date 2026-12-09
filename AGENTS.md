@@ -34,6 +34,8 @@ for f in src/*.js; do node --check "$f"; done
 - 需求台账：`docs/REQUIREMENTS.md`（用户每提一条需求，追加编号 + 原文 + 状态）
 - 架构：`docs/ARCHITECTURE.md`；硬契约（语义 alpha、质量预设、104B 联机包）：`docs/SPEC_LOCK.md`
 - 路线图：`docs/ROADMAP.md`；测试钩子（window.__G）：`docs/TESTING_HOOKS.md`
+- 性能基线与优化方案：`docs/PERFORMANCE.md`（改渲染管线后必须重测并更新）
+- 产品设计与里程碑：`docs/GAME_DESIGN.md`
 
 ## 4. 代码风格
 

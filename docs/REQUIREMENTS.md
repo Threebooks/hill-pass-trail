@@ -28,6 +28,10 @@
 |---|---|---|---|---|
 | REQ-001 | 2026-12-09 | 云端 CI 调通 | 搁置 | 首轮 run #1：JS 语法/构建/卫生 3 项已过；第 4 步 Playwright 软渲染 WebGL2 闸门超 20 分钟未结束，疑似 SwiftShader 太慢撞 600s 超时。用户决定暂停。恢复时优先：降 `--scene-quality low`、`playwright install --with-deps`、按步骤加 `timeout-minutes`、拆并行 job |
 | REQ-002 | 2026-12-09 | 建立需求文档并在本仓库内持续开发 | 已完成 | `AGENTS.md`、`docs/REQUIREMENTS.md` |
+| REQ-003 | 2026-12-09 | 最高画质只有 24–35 fps，需要优化到可玩 | 待排期 | 基线实测与方案见 `docs/PERFORMANCE.md`。结论：填充率瓶颈。首选动态分辨率（DRS），其次 MSAA→FXAA、阴影降档 |
+| REQ-004 | 2026-12-09 | 做成完整游戏：手机 + 电脑都能玩 | 待排期 | 产品方案见 `docs/GAME_DESIGN.md`（G1–G5 里程碑）。先做 G1 游戏骨架，移动端在 G5 |
+| REQ-005 | 2026-12-09 | 增加联机功能 | 待排期 | `docs/GAME_DESIGN.md` §3.5 + `docs/ROADMAP.md` P4；2–4 人房间码，复用 104 B 包与 Node ws |
+| REQ-006 | 2026-12-09 | 玩法不再只有无限跑，车辆不再单一 | 待排期 | `docs/GAME_DESIGN.md` §3.1–3.3：具名赛段 + 5 台车 + 计时赛/幽灵/对手赛/无尽/每日挑战。加车前需先抽 `PV.CarSpec` |
 
 ## 待排期 / 未分配需求
 
