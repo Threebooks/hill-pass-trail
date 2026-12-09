@@ -30,8 +30,24 @@ D:\软件安装\桌面管理\收纳路径\赛车游戏\游戏开发\开发文件
 1. **所有源码、脚本、文档、产物一律落在 `开发文件\Racing car\` 内**，不要写到系统临时目录或工作区其他位置。
 2. `index.html` 是**构建产物**，永远不要直接编辑它 —— 改 `src/`，然后跑 `python scripts/build.py`。
 3. 每次改动后必须跑通全部门禁（见 §6 退出标准）。
-4. `备份文件夹\Racing car` 是**只读回滚点**，不要在里面开发。
+4. `备份文件夹\Racing car` 是 **git 接入前的原始快照**，只作历史回滚点，不要在里面开发。
 5. 需要临时脚本时，写进 `qa/` 或 `scripts/` 并变成可复用的项目工具，而不是留在临时目录。
+
+### 版本控制
+
+仓库根 = `开发文件\Racing car\`（`.github/workflows/ci.yml` 只有在仓库根才生效）。
+
+| 项 | 值 |
+| :--- | :--- |
+| 分支 | `main`（CI 的 `push`/`pull_request` 都指向 `main`） |
+| 基线提交 | `4197461` — 引擎基线 + Phase 0 联机地基 |
+| 行尾 | `.gitattributes` 强制所有文本 `eol=lf`；仓库级 `core.autocrlf=false` + `core.safecrlf=true`（覆盖本机全局 `autocrlf=true`） |
+| 忽略 | `.venv/`、`qa_out/`、`__pycache__/`、`node_modules/` |
+| 未推送 | 尚未配置远端（remote），目前是纯本地仓库 |
+
+> **行尾是这个项目的硬约束**：`build.py` 与 `check_hygiene.py` 都要求 `index.html` 为 LF。
+> 本机全局 `core.autocrlf=true` 会在检出时把 LF 转成 CRLF，因此仓库级配置与
+> `.gitattributes` 两者缺一不可。
 
 ---
 
@@ -179,7 +195,7 @@ C→S  ping / S→C  pong
 | 跨引擎浮点不一致 | 若将来改用 lockstep，`Math.sin/cos` 可能差 1 ULP | 本期用客户端权威，**不需要**跨端严格一致；赛道几何靠同种子保证（纯 PRNG，无三角函数参与生成） |
 | 闭合赛道生成器难度高 | P3 的主要工作量 | 先做 2–3 条手工编排赛道（固定模板序列），再做自动生成 |
 | 远端车网格复用重构 | 触及 `rallycar.js` 绘制路径 | 复用 P0 已建立的 `visModelMat` 抽象；抽网格时保持单车主路径零改动 |
-| 无版本库 | 大改无法回滚 | `开发文件初始版备份\Racing car` 是改动前的完整逐字节副本，可作回滚点；建议在 P4 动工前 `git init` |
+| 无版本库 | 大改无法回滚 | ✅ 已解决：`git init` 于 `Racing car\`，分支 `main`，基线提交 `4197461`，已通过克隆重建验证。`备份文件夹\Racing car` 另存改造前原始快照 |
 
 ---
 
