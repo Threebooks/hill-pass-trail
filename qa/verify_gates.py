@@ -73,7 +73,23 @@ def launch_browser(p, software_gl=False):
     raise RuntimeError('No Chromium/Chrome/Edge browser available for Playwright.')
 
 
-def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot_timeout=180, scene_quality='high', report_path=None):
+def _ms(t0):
+    return round((time.perf_counter() - t0) * 1000)
+
+
+def _write_report(results, report_path):
+    if not report_path:
+        return
+    try:
+        os.makedirs(os.path.dirname(os.path.abspath(report_path)), exist_ok=True)
+        with open(report_path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(json.dumps(results, indent=2, ensure_ascii=False))
+            f.write('\n')
+    except OSError as exc:
+        print(f'[report] could not write {report_path}: {exc}', flush=True)
+
+
+def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot_timeout=180, scene_quality='high', preset_renders=4, report_path=None):
     html_abs = os.path.abspath(html_path)
     if not os.path.isfile(html_abs):
         raise FileNotFoundError(f'HTML bundle not found: {html_abs}')
@@ -108,12 +124,30 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
 
             url = 'file:///' + html_abs.replace('\\', '/') + '?debug=1'
             t0 = time.perf_counter()
-            page.goto(url, wait_until='domcontentloaded', timeout=boot_timeout * 1000)
-            page.wait_for_function(
-                '() => window.__G && window.__G.stats && window.__G.stats().frames > 1',
-                timeout=boot_timeout * 1000,
-            )
-            results['bootMs'] = round((time.perf_counter() - t0) * 1000)
+            try:
+                page.goto(url, wait_until='domcontentloaded', timeout=boot_timeout * 1000)
+                page.wait_for_function(
+                    '() => window.__G && window.__G.stats && window.__G.stats().frames > 1',
+                    timeout=boot_timeout * 1000,
+                )
+            except Exception as exc:
+                # A boot failure is a first-class CI signal. Report the console output
+                # already captured instead of dying with a bare traceback, and keep the
+                # machine-readable report so the workflow can upload it.
+                results['bootMs'] = _ms(t0)
+                results['externalRequests'] = ext_requests
+                results['bootError'] = f'{type(exc).__name__}: {exc}'
+                results['errorCount'] = len(errors)
+                results['errors'] = errors[:20]
+                results['failures'] = [f'Boot failed after {results["bootMs"]}ms: {results["bootError"]}']
+                results['ok'] = False
+                print(f'[boot] FAILED after {results["bootMs"]}ms channel={ch}: {results["bootError"]}', flush=True)
+                for line in errors[:10]:
+                    print(f'[boot] {line}', flush=True)
+                _write_report(results, report_path)
+                browser.close()
+                sys.exit(1)
+            results['bootMs'] = _ms(t0)
             results['externalRequests'] = ext_requests
             print(f'[boot] {results["bootMs"]}ms channel={ch}', flush=True)
 
@@ -205,6 +239,7 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
             # Gate 4: All 4 quality presets render with gl.getError() == 0
             qual_perf = {}
             for q in ('low', 'med', 'high', 'xultra'):
+                tq = time.perf_counter()
                 qp = page.evaluate(f"""() => {{
                     window.__G.setQuality('{q}');
                     window.__G.setTheme(0, 72);
@@ -213,11 +248,15 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
                     window.__G.setCamMode('chase');
                     window.__G.stepOnce(0.016);
                     const t0 = performance.now();
-                    for (let i = 0; i < 4; i++) window.__G.renderOnce();
+                    for (let i = 0; i < {preset_renders}; i++) window.__G.renderOnce();
                     const gl = document.querySelector('canvas').getContext('webgl2');
-                    return {{ avgCpuMs: +((performance.now() - t0) / 4).toFixed(2), glErr: gl.getError() }};
+                    return {{ avgCpuMs: +((performance.now() - t0) / {preset_renders}).toFixed(2), glErr: gl.getError() }};
                 }}""")
                 qual_perf[q] = qp
+                print(
+                    f'[gate4] {q} wall={_ms(tq)}ms avgCpuMs={qp.get("avgCpuMs")} glErr={qp.get("glErr")}',
+                    flush=True,
+                )
                 if qp.get('glErr', -1) != 0:
                     failures.append(f'Quality {q} glErr={qp.get("glErr")}')
             results['qualityPerf'] = qual_perf
@@ -244,6 +283,7 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
             ]
             pixel_report = []
             shot_paths = []
+            t_scenes = time.perf_counter()
             for label, js in scenes:
                 tr = time.perf_counter()
                 st = page.evaluate(
@@ -268,6 +308,7 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
                         print(f'[gate5] {label} screenshot skipped: {exc}', flush=True)
                 if not (25.0 <= st['lumaMean'] <= 230.0) or st['lumaStd'] < 18.0:
                     failures.append(f'Scene {label} failed pixel liveness: {st}')
+            print(f'[gate5] total={_ms(t_scenes)}ms scenes={len(pixel_report)}', flush=True)
             results['scenePixels'] = pixel_report
 
             if save_shots and shot_paths:
@@ -359,14 +400,7 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
     results['errorCount'] = len(errors)
     results['failures'] = failures
     results['ok'] = len(failures) == 0
-    if report_path:
-        try:
-            os.makedirs(os.path.dirname(os.path.abspath(report_path)), exist_ok=True)
-            with open(report_path, 'w', encoding='utf-8', newline='\n') as f:
-                f.write(json.dumps(results, indent=2, ensure_ascii=False))
-                f.write('\n')
-        except OSError as exc:
-            print(f'[report] could not write {report_path}: {exc}', flush=True)
+    _write_report(results, report_path)
     print(json.dumps(results, indent=2, ensure_ascii=False))
     if failures:
         sys.exit(1)
@@ -391,6 +425,12 @@ def main():
         help='Quality preset for the 10-scene pixel-liveness gate (CI software rasterizers use med).',
     )
     ap.add_argument(
+        '--preset-renders',
+        type=int,
+        default=4,
+        help='renderOnce() iterations per quality preset in Gate 4. CI passes 1: SwiftShader shader compiles dominate and the glErr contract is already proven by one frame.',
+    )
+    ap.add_argument(
         '--report',
         default=os.path.join(ROOT, 'qa_out', 'gate_report.json'),
         help='Write the machine-readable JSON report here (empty string disables it).',
@@ -403,6 +443,7 @@ def main():
         software_gl=args.software_gl,
         boot_timeout=args.boot_timeout,
         scene_quality=args.scene_quality,
+        preset_renders=max(1, args.preset_renders),
         report_path=args.report or None,
     )
 

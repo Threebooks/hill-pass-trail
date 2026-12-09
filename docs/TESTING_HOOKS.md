@@ -21,6 +21,27 @@ To keep the production global scope clean, `window.__G` is exposed only when `?d
 > D/R shift — both are used by `qa/probe_features.py` to verify the reverse gear and the
 > localized pace note.
 
+## CI profile (`.github/workflows/ci.yml`)
+
+The workflow runs three parallel tracks. The SwiftShader one cannot afford the
+desktop-quality run, so it trades frames for wall-clock time without dropping any
+gate:
+
+```
+python qa/verify_gates.py --html index.html --software-gl \
+  --scene-quality low --preset-renders 1 --boot-timeout 240 \
+  --report qa_out/gate_report.json
+```
+
+| Flag | Default | Why CI overrides it |
+| :--- | :--- | :--- |
+| `--scene-quality` | `high` | `low` keeps the 10-scene pixel-liveness gate (liveness thresholds are resolution-independent) while cutting the software-rasterizer cost |
+| `--preset-renders` | `4` | `1` frame per preset still proves the `gl.getError() == 0` contract; the other three frames only re-measure SwiftShader shader compilation |
+| `--boot-timeout` | `180` | `240` on CI; a boot failure now writes `gate_report.json` with the captured console errors and exits 1 instead of dying with a bare traceback |
+
+Every run also prints `[boot]`, `[gate4]` and `[gate5]` timings, so a slow runner
+can be diagnosed from the log without re-running it.
+
 ## Feature Probe (`qa/probe_features.py`)
 
 `python qa/probe_features.py --shots qa_out` verifies the two player-facing features
