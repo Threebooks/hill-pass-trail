@@ -28,6 +28,8 @@
       hintView: '视角',
       hintStage: '新赛道',
       hintPause: '设置',
+      hintReverse: '倒车',
+      gearD: 'D 挡', gearR: 'R 挡（倒车）', gearShiftFail: '减速后才能换挡',
       settingsBtn: '设置',
       cam: { chase: '车外视角', cockpit: '驾驶舱' },
       time: { morning: '清晨', noon: '正午', golden: '夕阳', dusk: '黄昏', bluehour: '夜幕', dawn: '黎明' },
@@ -42,15 +44,15 @@
       ui: {
         resume: '继续驾驶', resumeSub: '立即解除暂停返回山道赛段',
         graphics: '画面渲染', graphicsSub: '画质预设、分辨率、阴影与后期',
-        audio: '音效与路书', audioSub: '浑厚低频声浪、空间混响与英文领航',
+        audio: '音效与路书', audioSub: '浑厚低频声浪、空间混响与多语领航',
         driving: '驾驶与界面', drivingSub: '视角、视野FOV、路书指示与天气',
         language: '界面语言', languageSub: '简体中文 / English / 日本語',
         newStage: '生成新赛道', newStageSub: '切换全新随机山道地形种子',
         gfxTitle: '画面渲染与后期管线', gfxDesc: '实时调节 WebGL2 画质预设与各项细节开关',
-        audTitle: '空间声浪与英文领航路书', audDesc: '低频水平对置浑厚声浪 • 场景平滑过渡 • 纯英文路书',
+        audTitle: '空间声浪与领航路书', audDesc: '低频水平对置浑厚声浪 • 场景平滑过渡 • 屏幕路书随语言切换',
         drvTitle: '驾驶视角、HUD 与赛段氛围', drvDesc: '自定义视野、惯性HUD、屏幕路书指向与天气时段',
-        langTitle: '界面显示语言', langDesc: '实时切换全界面与赛段名称（领航语音统一为纯英文）',
-        langVoiceNote: '领航语音规范：已移除冗余多语语音包，统一采用标准纯英文 (EN-US) STAGE 拉力路书播报',
+        langTitle: '界面显示语言', langDesc: '实时切换全界面、屏幕路书与赛段名称（领航语音统一为纯英文）',
+        langVoiceNote: '路书规范：屏幕路书（主牌 / 修正词 / 下一个弯 / 距离单位）随界面语言实时切换；语音播报统一采用标准纯英文 (EN-US) STAGE 拉力路书',
         optDpr: '渲染倍率', optShadow: '阴影贴图精度', optSsr: '湿滑路面 SSR 反射', optKuw: '三渲二油画笔触',
         optLens: '镜头雨滴与光学', optBloom: 'HDR 电影泛光', optFilter: '画面色彩风格',
         masterVol: '主音量', engineVol: '引擎与低频排气', envVol: '环境风声与雨声', voiceVol: '英文领航音量',
@@ -67,6 +69,17 @@
         mic: { chase: '车外麦克风', cockpit: '车内驾驶舱' },
         surf: { gravel: '湿滑碎石', snow: '高海拔雪坡', bridge: '桥面伸缩缝', tunnel: '隧道湿沥青', mud: '涉水泥浆' },
         spaceLbl: '声学空间', micLbl: '拾音位置', surfLbl: '路面反馈', bassLbl: '低频增益',
+      },
+      // 路书（屏幕领航牌）文案：随设置界面的语言实时切换
+      pace: {
+        flatOut: '全速直行', standBy: '原地待命', now: '立即', next: '下一个', into: '接续',
+        brake: '刹车', brakeNow: '刹车！', distUnit: '米', reverse: '倒车',
+        hairpin: '发卡弯', tunnel: '隧道', bridge: '桥梁', splash: '涉水', crest: '垭口',
+        dir: { L: '左', R: '右' },
+        mod: {
+          keepCenter: '保持居中', narrow: '窄路', caution: '注意', tightens: '渐收窄',
+          overCrest: '过顶', long: '长弯', opens: '渐开阔',
+        },
       },
       segments: {
         'ALPINE PASS': '阿尔卑斯垭口', 'SWITCHBACK CLIMB': '发卡弯爬坡', 'SWITCHBACK PLUNGE': '发卡弯急降',
@@ -101,6 +114,8 @@
       hintView: 'VIEW',
       hintStage: 'NEW STAGE',
       hintPause: 'MENU',
+      hintReverse: 'REVERSE',
+      gearD: 'GEAR D', gearR: 'GEAR R (REVERSE)', gearShiftFail: 'SLOW DOWN TO SHIFT',
       settingsBtn: 'SETTINGS',
       cam: { chase: 'CHASE', cockpit: 'COCKPIT' },
       time: { morning: 'MORNING', noon: 'NOON', golden: 'GOLDEN', dusk: 'DUSK', bluehour: 'NIGHT', dawn: 'DAWN' },
@@ -115,15 +130,15 @@
       ui: {
         resume: 'RESUME DRIVE', resumeSub: 'Return immediately to the rally stage',
         graphics: 'GRAPHICS', graphicsSub: 'Presets, render scale, shadows & post-FX',
-        audio: 'AUDIO & NOTES', audioSub: 'Deep boxer bass, reverb & English co-driver',
+        audio: 'AUDIO & NOTES', audioSub: 'Deep boxer bass, reverb & co-driver',
         driving: 'DRIVING & HUD', drivingSub: 'Camera, FOV, pace banner, weather & time',
         language: 'LANGUAGE', languageSub: '简体中文 / English / 日本語',
         newStage: 'NEW STAGE', newStageSub: 'Generate a fresh mountain rally seed',
         gfxTitle: 'GRAPHICS & RENDER PIPELINE', gfxDesc: 'Live WebGL2 quality preset & fine controls',
-        audTitle: 'SPATIAL AUDIO & CO-DRIVER', audDesc: 'Deep boxer bass, smooth space transitions & English pace notes',
+        audTitle: 'SPATIAL AUDIO & CO-DRIVER', audDesc: 'Deep boxer bass, smooth space transitions & localized pace notes',
         drvTitle: 'DRIVING, CAMERA & HUD', drvDesc: 'Camera FOV, inertial HUD, pace signpost & atmosphere',
-        langTitle: 'INTERFACE LANGUAGE', langDesc: 'Instant HUD & stage localization (Co-Driver voice is unified English)',
-        langVoiceNote: 'CO-DRIVER VOICE: UNIFIED ENGLISH (EN-US) STAGE RALLY PACE NOTES',
+        langTitle: 'INTERFACE LANGUAGE', langDesc: 'Instant HUD, pace-note & stage localization (Co-Driver voice is unified English)',
+        langVoiceNote: 'PACE NOTE: the WRITTEN signpost (call / modifier / next corner / distance unit) follows the interface language; the spoken line stays unified English (EN-US)',
         optDpr: 'RENDER SCALE', optShadow: 'SHADOW MAP', optSsr: 'WET SSR REFLECTION', optKuw: 'PAINTERLY KUWAHARA',
         optLens: 'LENS OPTICS', optBloom: 'HDR BLOOM', optFilter: 'COLOR GRADE',
         masterVol: 'MASTER VOLUME', engineVol: 'ENGINE & BASS', envVol: 'ENVIRONMENT & NATURE', voiceVol: 'CO-DRIVER (EN)',
@@ -140,6 +155,16 @@
         mic: { chase: 'EXTERIOR CHASE', cockpit: 'INTERIOR CABIN' },
         surf: { gravel: 'WET GRAVEL', snow: 'ALPINE SNOW', bridge: 'BRIDGE JOINTS', tunnel: 'TUNNEL ASPHALT', mud: 'WATER SPLASH' },
         spaceLbl: 'SPACE', micLbl: 'MIC', surfLbl: 'SURFACE', bassLbl: 'LOW-END',
+      },
+      pace: {
+        flatOut: 'FLAT OUT', standBy: 'STAND BY', now: 'NOW', next: 'NEXT', into: 'INTO',
+        brake: 'BRAKE', brakeNow: 'BRAKE!', distUnit: 'm', reverse: 'REVERSE',
+        hairpin: 'HAIRPIN', tunnel: 'TUNNEL', bridge: 'BRIDGE', splash: 'WATER SPLASH', crest: 'CREST',
+        dir: { L: 'LEFT', R: 'RIGHT' },
+        mod: {
+          keepCenter: 'KEEP CENTER', narrow: 'NARROW', caution: 'CAUTION', tightens: 'TIGHTENS',
+          overCrest: 'OVER CREST', long: 'LONG', opens: 'OPENS',
+        },
       },
       segments: {},
     },
@@ -162,6 +187,8 @@
       hintView: '視点',
       hintStage: '新ステージ',
       hintPause: '設定',
+      hintReverse: 'リバース',
+      gearD: 'D ギア', gearR: 'R ギア（リバース）', gearShiftFail: '減速してからシフト',
       settingsBtn: '設定',
       cam: { chase: '車外視点', cockpit: '運転席' },
       time: { morning: '朝', noon: '昼', golden: '夕暮れ', dusk: '黄昏', bluehour: '夜間', dawn: '夜明け' },
@@ -176,15 +203,15 @@
       ui: {
         resume: 'ドライブ再開', resumeSub: 'すぐにラリーステージへ戻る',
         graphics: 'グラフィック', graphicsSub: '品質プリセット・解像度・影・ポスト処理',
-        audio: '音響＆ペースノート', audioSub: '重低音サウンド・空間残響・英語コドライバー',
+        audio: '音響＆ペースノート', audioSub: '重低音サウンド・空間残響・コドライバー',
         driving: '運転＆HUD', drivingSub: '視点・視野角FOV・ペース表示・天候',
         language: '表示言語', languageSub: '简体中文 / English / 日本語',
         newStage: '新ステージ生成', newStageSub: '新しい山岳ラリーコースを生成',
         gfxTitle: 'グラフィック＆レンダリング', gfxDesc: 'WebGL2 品質プリセットと詳細設定を即時反映',
-        audTitle: '空間音響＆英語コドライバー', audDesc: '重低音ボクサー排気・滑らかな空間遷移・英語ペースノート',
+        audTitle: '空間音響＆コドライバー', audDesc: '重低音ボクサー排気・滑らかな空間遷移・多言語ペースノート',
         drvTitle: '視点・HUD・ステージ環境', drvDesc: 'カメラFOV、慣性HUD、画面ペース指示、天候・時間帯',
-        langTitle: 'インターフェース言語', langDesc: 'HUD・ステージ名を即時切替（音声は英語統一）',
-        langVoiceNote: 'コドライバー音声：標準英語 (EN-US) STAGE ラリーペースノートに統一',
+        langTitle: 'インターフェース言語', langDesc: 'HUD・画面ペースノート・ステージ名を即時切替（音声は英語統一）',
+        langVoiceNote: 'ペースノート：画面ペースノート（コール・修飾語・次コーナー・距離単位）は表示言語に追従、音声は標準英語 (EN-US) に統一',
         optDpr: '解像度倍率', optShadow: 'シャドウ解像度', optSsr: '濡れ路面 SSR 反射', optKuw: '絵画調クワハラ処理',
         optLens: 'レンズ光学・水滴', optBloom: 'HDR ブルーム', optFilter: 'カラーグレーディング',
         masterVol: 'マスター音量', engineVol: 'エンジン＆重低音', envVol: '環境・自然音', voiceVol: 'コドライバー(EN)',
@@ -201,6 +228,16 @@
         mic: { chase: '車外マイク', cockpit: '車内コックピット' },
         surf: { gravel: '湿潤グラベル', snow: '雪道・氷雪', bridge: '橋梁ジョイント', tunnel: 'トンネル舗装', mud: '水たまり飛沫' },
         spaceLbl: '空間', micLbl: 'マイク', surfLbl: '路面', bassLbl: '低音ブースト',
+      },
+      pace: {
+        flatOut: 'フルアウト', standBy: 'スタンバイ', now: '今', next: '次', into: '連続',
+        brake: 'ブレーキ', brakeNow: 'ブレーキ！', distUnit: 'm', reverse: 'リバース',
+        hairpin: 'ヘアピン', tunnel: 'トンネル', bridge: 'ブリッジ', splash: '水しぶき', crest: 'クレスト',
+        dir: { L: '左', R: '右' },
+        mod: {
+          keepCenter: '中央維持', narrow: '幅員狭', caution: '注意', tightens: '狭くなる',
+          overCrest: '越えクレスト', long: '長', opens: '開く',
+        },
       },
       segments: {
         'ALPINE PASS': 'アルプス峠', 'SWITCHBACK CLIMB': 'つづら折り登坂', 'SWITCHBACK PLUNGE': 'つづら折り急降下',
@@ -1164,6 +1201,10 @@
   // =========================================================================
   // 3. MINIMALIST STAGE RALLY PACE-NOTE ENGINE (PURE ENGLISH VOICE + MANGA SIGNPOST)
   // =========================================================================
+  // Extra scan reach PAST the horizon: guarantees that a corner is fully inside the window the
+  // first time it is detected, so its severity and entry point never change afterwards.
+  const PACE_TAIL_M = 220;
+
   const PACE_SVG = {
     hairpin_L: '<path d="M24 30 V13 C24 8 13 8 13 13 V25 M8 20 L13 26 L18 20"/>',
     hairpin_R: '<path d="M12 30 V13 C12 8 23 8 23 13 V25 M18 20 L23 26 L28 20"/>',
@@ -1186,11 +1227,14 @@
       this.audio = audio;
       this.bannerEnabled = true;
       this.timing = 'normal'; // 'early' | 'normal' | 'late'
+      this.lang = 'en';       // screen pace-note language (follows the settings UI language)
       this._calledIds = new Set();
       this._calledHistory = [];
+      this._cornerCache = [];
       this._events = [];
       this._lastScanS = -999;
       this._lastScanSpeed = 0;
+      this._lastScanTime = -99;
       this._lastSpokenTime = -99;
       this._stopTimer = 0;
       this._spokenCount = 0;
@@ -1226,6 +1270,56 @@
       this.timing = (mode === 'early' || mode === 'late') ? mode : 'normal';
     }
 
+    // The on-screen pace note follows the SAME language as the settings UI.
+    // The spoken co-driver line stays unified English (SPEC_LOCK §5), only the
+    // written signpost is localized.
+    setLanguage(lang) {
+      const l = (lang === 'zh' || lang === 'ja' || lang === 'en') ? lang : 'en';
+      this.lang = l;
+      return l;
+    }
+
+    _p() {
+      const d = I18N[this.lang];
+      return (d && d.pace) ? d.pace : I18N.en.pace;
+    }
+
+    // Localized call text of a semantic track event (corner grade / hazard kind).
+    _callText(ev) {
+      const p = this._p();
+      const dir = ev.dirCode === 'R' ? p.dir.R : (ev.dirCode === 'L' ? p.dir.L : '');
+      switch (ev.callKey) {
+        case 'hairpin': return this.lang === 'en' ? `${p.hairpin} ${dir}` : `${p.hairpin}${dir}`;
+        case 'corner':  return this.lang === 'en' ? `${ev.grade} ${dir}` : `${dir}${ev.grade}`;
+        case 'tunnel':  return p.tunnel;
+        case 'bridge':  return p.bridge;
+        case 'splash':  return p.splash;
+        case 'crest':   return p.crest;
+        default: return ev.call || '';
+      }
+    }
+
+    // Localized SHORT call used by the "next corner" card.
+    _shortText(ev) {
+      const p = this._p();
+      const dir = ev.dirCode === 'R' ? p.dir.R : (ev.dirCode === 'L' ? p.dir.L : '');
+      switch (ev.callKey) {
+        case 'hairpin': return this.lang === 'en' ? `HP${ev.dirCode}` : `${p.hairpin}${dir}`;
+        case 'corner':  return this.lang === 'en' ? `${ev.grade}${ev.dirCode}` : `${dir}${ev.grade}`;
+        case 'tunnel':  return p.tunnel;
+        case 'bridge':  return p.bridge;
+        case 'splash':  return this.lang === 'en' ? 'SPLASH' : p.splash;
+        case 'crest':   return p.crest;
+        default: return ev.shortCall || '';
+      }
+    }
+
+    _modText(ev) {
+      const p = this._p();
+      if (!ev || !ev.modKey) return '';
+      return p.mod[ev.modKey] || ev.mod || '';
+    }
+
     setBannerEnabled(on) {
       this.bannerEnabled = !!on;
       if (this._elBanner) this._elBanner.classList.toggle('hidden-opt', !this.bannerEnabled);
@@ -1235,9 +1329,11 @@
     reset() {
       this._calledIds.clear();
       this._calledHistory = [];
+      this._cornerCache.length = 0;
       this._events = [];
       this._lastScanS = -999;
       this._lastScanSpeed = 0;
+      this._lastScanTime = -99;
       this._lastSpokenTime = -99;
       this._stopTimer = 0;
       this._spokenCount = 0;
@@ -1245,17 +1341,44 @@
       this._prevSpeedMs = 0;
       this._accelMs2 = 0;
       this._smoothLookaheadM = 160;
+      // The signpost must not survive a stage reset: the previous stage's corner
+      // card (and its spoken line) would otherwise stay on screen until the next
+      // HUD refresh - which, while the game is paused, may never come at all.
+      this._active = {
+        key: 'flat_out', call: this._p().flatOut, mod: '', dist: 100,
+        sev: 'fast', icon: 'straight', dirCode: '', grade: 6, vSafe: 50,
+        overspeed: false, tta: 9.9, progress: 0,
+        nextCall: '', nextDist: 0, nextIcon: '', nextChained: false,
+        spokenText: '', voiceLang: 'en-US', bannerVisible: false,
+        lookaheadM: 0, eventCount: 0, spokenCount: 0,
+      };
+      if (this._elBanner) this._elBanner.classList.remove('visible', 'overspeed');
+      if (this._elNextCard) this._elNextCard.classList.remove('visible');
       this.audio.cancelPaceVoice();
     }
 
     // Parse continuous upcoming spline into discrete Rally Corner & Hazard Events (4m resolution)
     // Coordinate contract (track_ground.js): fwd=[sin(yaw),0,cos(yaw)], right=[-cos(yaw),0,sin(yaw)]
     // => dyaw/ds > 0 bends toward +X which is LEFT; dyaw/ds < 0 bends toward -X which is RIGHT!
+    //
+    // CORNER STABILITY CONTRACT
+    //   A corner must be described the SAME way from the moment it first appears on the
+    //   horizon until the car is through it - severity, entry point and call text may never
+    //   drift while the car approaches. Three rules make that hold:
+    //     1. the scan reaches PACE_TAIL_M past the horizon, so a corner is never cut in half
+    //        the first time it is detected,
+    //     2. a corner whose core still touches the window edge is neither trusted nor cached,
+    //     3. every corner is canonicalised ONCE (this._cornerCache) and reused from then on,
+    //        so the note the co-driver gives can never contradict the banner.
     _scanTrackEvents(car, track, horizonM) {
       const wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
       const step = 4;
       const startS = Math.floor(Math.max(0, car.s - 8) / step) * step;
-      const endS = startS + horizonM + 16;
+      const endS = startS + horizonM + PACE_TAIL_M;
+      // Drop corners the car left long behind - they can no longer be referenced anyway.
+      if (this._cornerCache.length) {
+        this._cornerCache = this._cornerCache.filter((c) => c.sApex > car.s - 220);
+      }
       const pts = [];
       for (let s = startS; s <= endS; s += step) {
         const sp = track.sampleAtS(s);
@@ -1278,6 +1401,7 @@
             kind: 'hazard', grade: 5, dirCode: '', vSafe: 36,
             sStart: cur.s, sApex: cur.s + 14, sEnd: cur.s + 40,
             call: 'TUNNEL', shortCall: 'TUNNEL', mod: 'KEEP CENTER', sev: 'hazard', icon: 'tunnel',
+            callKey: 'tunnel', modKey: 'keepCenter',
             phraseCore: 'tunnel, keep center', priority: 3,
           });
         } else if (cur.bf > 0.35 && prev.bf <= 0.35) {
@@ -1286,6 +1410,7 @@
             kind: 'hazard', grade: 4, dirCode: '', vSafe: 33,
             sStart: cur.s, sApex: cur.s + 14, sEnd: cur.s + 40,
             call: 'BRIDGE', shortCall: 'BRIDGE', mod: 'NARROW', sev: 'hazard', icon: 'bridge',
+            callKey: 'bridge', modKey: 'narrow',
             phraseCore: 'narrow bridge', priority: 3,
           });
         } else if (cur.wet >= 0.80 && prev.wet < 0.78) {
@@ -1294,6 +1419,7 @@
             kind: 'hazard', grade: 4, dirCode: '', vSafe: 31,
             sStart: cur.s, sApex: cur.s + 12, sEnd: cur.s + 28,
             call: 'WATER SPLASH', shortCall: 'SPLASH', mod: 'CAUTION', sev: 'hazard', icon: 'water',
+            callKey: 'splash', modKey: 'caution',
             phraseCore: 'water splash', priority: 2,
           });
         }
@@ -1309,24 +1435,36 @@
         curv[i] = 0.25 * rawCurv[i - 1] + 0.5 * rawCurv[i] + 0.25 * rawCurv[i + 1];
       }
 
-      const K_ENTER = 0.0026;
+      const K_ENTER = 0.0026;        // corner core threshold (rad/m)
+      const K_CORE_OUT = K_ENTER * 0.42;
+      const K_BEND = 0.0006;         // true bend start / end threshold (rad/m)
+      const ZONE_REL = 0.35;         // severity zone = |curv| >= 35% of THIS corner's peak
       let i = 1;
       while (i < pts.length - 2) {
         if (Math.abs(curv[i]) < K_ENTER) { i++; continue; }
         const sign = curv[i] >= 0 ? 1 : -1;
         let j = i;
-        let sumYaw = 0, peakK = 0, peakIdx = i, firstHalfK = 0, secondHalfK = 0, crestFlag = false;
-        while (j < pts.length - 1 && (curv[j] * sign > K_ENTER * 0.42)) {
+        let peakK = 0, peakIdx = i, firstHalfK = 0, secondHalfK = 0, crestFlag = false;
+        while (j < pts.length - 1 && (curv[j] * sign > K_CORE_OUT)) {
           const ak = Math.abs(curv[j]);
-          sumYaw += ak * step;
           if (ak > peakK) { peakK = ak; peakIdx = j; }
           if (j > 0 && pts[j - 1].pitch > 0.042 && pts[j].pitch < -0.012) crestFlag = true;
           j++;
         }
+        const coreStart = i, coreEnd = j - 1;
         const len = Math.max(step, (j - i) * step);
         const mid = Math.floor((i + j) * 0.5);
         for (let m = i; m < mid; m++) firstHalfK = Math.max(firstHalfK, Math.abs(curv[m]));
         for (let m = mid; m < j; m++) secondHalfK = Math.max(secondHalfK, Math.abs(curv[m]));
+
+        // Severity is measured over a RELATIVE zone (|curv| >= 35% of this corner's own peak)
+        // so a tight bend and a fast sweeper are graded on one comparable scale, instead of an
+        // absolute threshold silently shrinking the measured window on tight corners.
+        let zStart = peakIdx, zEnd = peakIdx;
+        while (zStart > coreStart && Math.abs(curv[zStart]) >= ZONE_REL * peakK) zStart--;
+        while (zEnd < coreEnd && Math.abs(curv[zEnd]) >= ZONE_REL * peakK) zEnd++;
+        let sumYaw = 0;
+        for (let k = zStart; k <= zEnd; k++) sumYaw += Math.abs(curv[k]) * step;
 
         // Classify corner on authentic 1-6 + Hairpin scale with safe entry speeds (m/s)
         const metric = Math.max(sumYaw, peakK * 36.0);
@@ -1351,22 +1489,34 @@
           }
 
           let mod = '';
+          let modKey = '';
           const tightens = secondHalfK > firstHalfK * 1.32 && secondHalfK > 0.006;
           const opens = firstHalfK > secondHalfK * 1.42 && firstHalfK > 0.008;
-          if (tightens) { mod = 'TIGHTENS'; phraseCore += ', tightens'; vSafe = Math.max(14.0, vSafe - 2.5); }
-          else if (crestFlag) { mod = 'OVER CREST'; phraseCore += ', over crest'; vSafe = Math.max(15.0, vSafe - 2.0); }
-          else if (len >= 104) { mod = 'LONG'; phraseCore += ', long'; }
-          else if (opens) { mod = 'OPENS'; phraseCore += ', opens'; }
-          else if (grade <= 1) { mod = 'CAUTION'; }
+          if (tightens) { mod = 'TIGHTENS'; modKey = 'tightens'; phraseCore += ', tightens'; vSafe = Math.max(14.0, vSafe - 2.5); }
+          else if (crestFlag) { mod = 'OVER CREST'; modKey = 'overCrest'; phraseCore += ', over crest'; vSafe = Math.max(15.0, vSafe - 2.0); }
+          else if (len >= 104) { mod = 'LONG'; modKey = 'long'; phraseCore += ', long'; }
+          else if (opens) { mod = 'OPENS'; modKey = 'opens'; phraseCore += ', opens'; }
+          else if (grade <= 1) { mod = 'CAUTION'; modKey = 'caution'; }
 
-          const sStart = pts[i].s;
+          // True bend start / end: the countdown has to reach 0 exactly where the road starts
+          // to bend - not where the curvature happens to cross the detection threshold.
+          let bStart = coreStart, bEnd = coreEnd;
+          while (bStart > 1 && Math.abs(curv[bStart - 1]) >= K_BEND && ((curv[bStart - 1] >= 0 ? 1 : -1) === sign)) bStart--;
+          while (bEnd < pts.length - 3 && Math.abs(curv[bEnd + 1]) >= K_BEND && ((curv[bEnd + 1] >= 0 ? 1 : -1) === sign)) bEnd++;
+
+          const sStart = pts[bStart].s;
           const sApex = pts[peakIdx].s;
-          const sEnd = pts[Math.min(pts.length - 1, j)].s;
-          events.push({
-            id: `c_${grade}_${dirCode}_${Math.round(sApex / 16)}`,
+          const sEnd = pts[bEnd].s;
+          const ev = {
+            id: `c_${dirCode}_${Math.round(sApex / 16)}`,
             kind: 'corner', grade, dirCode, vSafe, sStart, sApex, sEnd,
             call, shortCall, mod, sev, icon, phraseCore, priority: prio,
-          });
+            callKey: grade === 0 ? 'hairpin' : 'corner', modKey,
+          };
+          // Canonicalise: the first CLEAN detection of a corner defines its call for the rest
+          // of the stage, so severity / entry / call text can never drift while the car closes in.
+          const canon = this._canonicalCorner(ev, coreStart <= 1, j >= pts.length - 1);
+          if (canon) events.push(canon);
         }
         i = j + 1;
       }
@@ -1383,6 +1533,7 @@
               kind: 'crest', grade: 4, dirCode: '', vSafe: 33.0,
               sStart: sC, sApex: sC + 10, sEnd: sC + 24,
               call: 'CREST', shortCall: 'CREST', mod: 'KEEP CENTER', sev: 'medium', icon: 'crest',
+              callKey: 'crest', modKey: 'keepCenter',
               phraseCore: 'over crest, keep center', priority: 2,
             });
           }
@@ -1394,11 +1545,47 @@
       return events;
     }
 
+    // Canonical corner registry.
+    // The FIRST clean detection of a corner owns its description for the rest of the stage:
+    // severity, entry point, exit point and call text are frozen there, so the banner and the
+    // co-driver can never contradict each other while the car closes in on the bend.
+    // A detection that is still clipped by the scan window is neither cached nor emitted - it
+    // is re-detected cleanly a few seconds later, once the whole bend is inside the window.
+    _canonicalCorner(ev, cutStart, cutEnd) {
+      const cache = this._cornerCache;
+      for (let i = 0; i < cache.length; i++) {
+        const c = cache[i];
+        if (c.dirCode === ev.dirCode && Math.abs(c.sApex - ev.sApex) <= 30) return c;
+      }
+      if (cutStart || cutEnd) return null;
+      cache.push(ev);
+      if (cache.length > 64) cache.shift();
+      return ev;
+    }
+
     update(car, track, simTime) {
       const speedMs = Math.max(0, car.speed || 0);
       const dtSim = (this._lastSimTime !== undefined) ? Math.max(0.001, Math.min(0.1, simTime - this._lastSimTime)) : 0.016;
       this._lastSimTime = simTime;
       if (!this._calledHistory) this._calledHistory = [];
+      const PACE = this._p();
+
+      // Reverse gear: the co-driver falls silent and the signpost is hidden — pace
+      // notes describe the road AHEAD, which is behind the car while backing up.
+      if (car && car.gear === 'R') {
+        this.audio.cancelPaceVoice();
+        this._active = {
+          key: 'reversing', call: PACE.reverse, mod: '', dist: 0,
+          sev: 'fast', icon: 'straight', dirCode: '', grade: 6, vSafe: 50,
+          overspeed: false, tta: 9.9, progress: 0,
+          nextCall: '', nextDist: 0, nextIcon: '', nextChained: false,
+          spokenText: '', voiceLang: 'en-US', bannerVisible: false,
+          lookaheadM: 0, eventCount: 0, spokenCount: this._spokenCount,
+        };
+        if (this._elBanner) this._elBanner.classList.remove('visible', 'overspeed');
+        if (this._elNextCard) this._elNextCard.classList.remove('visible');
+        return this._active;
+      }
 
       // Smoothed longitudinal acceleration for speed-change anticipation (boosting / heavy braking)
       const instAccel = (speedMs - this._prevSpeedMs) / dtSim;
@@ -1411,7 +1598,7 @@
         if (this._stopTimer > 0.35) {
           this.audio.cancelPaceVoice();
           this._active = {
-            key: 'stopped', call: 'STAND BY', mod: '', dist: 0,
+            key: 'stopped', call: PACE.standBy, mod: '', dist: 0,
             sev: 'fast', icon: 'straight', dirCode: '', grade: 6, vSafe: 50,
             overspeed: false, tta: 9.9, progress: 0,
             nextCall: '', nextDist: 0, nextIcon: '', nextChained: false,
@@ -1434,10 +1621,16 @@
       this._smoothLookaheadM += (targetLookaheadM - this._smoothLookaheadM) * Math.min(1, dtSim * 4.5);
       const lookaheadM = Math.round(this._smoothLookaheadM);
 
-      // Refresh track event list every ~6m of travel or on rapid speed jump (> 6 m/s)
-      if (Math.abs(car.s - this._lastScanS) >= 6 || Math.abs(speedMs - this._lastScanSpeed) >= 6 || this._events.length === 0) {
+      // Refresh track event list every ~6m of travel or on rapid speed jump (> 6 m/s).
+      // With no event ahead (a long straight) the list is re-scanned at most 5x/s instead of
+      // every frame - the window is wide, so a per-frame rescan is pure waste.
+      const scanDue = Math.abs(car.s - this._lastScanS) >= 6
+        || Math.abs(speedMs - this._lastScanSpeed) >= 6
+        || (this._events.length === 0 && (simTime - this._lastScanTime) > 0.2);
+      if (scanDue) {
         this._lastScanS = car.s;
         this._lastScanSpeed = speedMs;
+        this._lastScanTime = simTime;
         this._events = this._scanTrackEvents(car, track, Math.max(240, lookaheadM + 100));
         if (this._calledIds.size > 90) {
           const liveIds = new Set(this._events.map((e) => e.id));
@@ -1513,19 +1706,20 @@
         const dBrakeHud = Math.max(0, (speedMs * speedMs - nextEv.vSafe * nextEv.vSafe) / (2 * aBrake));
         const overspeed = nextEv.grade <= 3 && speedMs > nextEv.vSafe + 4.8 && rawDist <= Math.max(48, dBrakeHud * 1.45 + 24);
         const progress = Math.max(0, Math.min(1, 1.0 - rawDist / Math.max(45, lookaheadM)));
-        const modText = overspeed ? (nextEv.mod ? `BRAKE • ${nextEv.mod}` : 'BRAKE!') : nextEv.mod;
+        const modWord = this._modText(nextEv);
+        const modText = overspeed ? (modWord ? `${PACE.brake} • ${modWord}` : PACE.brakeNow) : modWord;
 
         let nextCall = '', nextDist = 0, nextIcon = '', nextSev = 'medium', nextChained = false;
         if (secondEv && (secondEv.sStart - nextEv.sEnd) <= 85 && (secondEv.sStart - car.s) <= lookaheadM + 75) {
           nextChained = (secondEv.sStart - nextEv.sEnd) <= 45;
           nextDist = Math.max(10, Math.round(Math.max(0, secondEv.sStart - nextEv.sEnd) / 10) * 10);
-          nextCall = `${secondEv.shortCall} • ${nextDist}m`;
+          nextCall = `${this._shortText(secondEv)} • ${nextDist}${PACE.distUnit}`;
           nextIcon = secondEv.icon;
           nextSev = secondEv.sev;
         }
 
         note = {
-          key: nextEv.id, call: nextEv.call, mod: modText,
+          key: nextEv.id, call: this._callText(nextEv), mod: modText,
           dist: liveDist, sev: nextEv.sev, icon: nextEv.icon,
           dirCode: nextEv.dirCode, grade: nextEv.grade, vSafe: nextEv.vSafe,
           overspeed, tta: Number(tta.toFixed(2)), progress: Number(progress.toFixed(3)),
@@ -1534,7 +1728,7 @@
         };
       } else {
         note = {
-          key: 'flat_out', call: 'FLAT OUT', mod: '', dist: 100,
+          key: 'flat_out', call: PACE.flatOut, mod: '', dist: 100,
           sev: 'fast', icon: 'straight', dirCode: '', grade: 6, vSafe: 50,
           overspeed: false, tta: 9.9, progress: 0,
           nextCall: '', nextDist: 0, nextIcon: '', nextSev: 'fast', nextChained: false,
@@ -1561,7 +1755,7 @@
         }
         if (this._elCall && this._elCall.textContent !== note.call) this._elCall.textContent = note.call;
         if (this._elMod && this._elMod.textContent !== note.mod) this._elMod.textContent = note.mod;
-        const dStr = note.dist > 0 ? `${note.dist}m` : 'NOW';
+        const dStr = note.dist > 0 ? `${note.dist}${PACE.distUnit}` : PACE.now;
         if (this._elDist && this._elDist.textContent !== dStr) this._elDist.textContent = dStr;
         if (this._elProg) this._elProg.style.width = `${Math.round(note.progress * 100)}%`;
       }
@@ -1577,7 +1771,7 @@
             this._lastNextIco = note.nextIcon;
             this._elNextSvg.innerHTML = PACE_SVG[note.nextIcon] || PACE_SVG.straight;
           }
-          const tag = note.nextChained ? 'INTO' : 'NEXT';
+          const tag = note.nextChained ? PACE.into : PACE.next;
           if (this._elNextTag && this._elNextTag.textContent !== tag) this._elNextTag.textContent = tag;
           if (this._elNextCall && this._elNextCall.textContent !== note.nextCall) this._elNextCall.textContent = note.nextCall;
         }
@@ -2062,6 +2256,8 @@
       } catch (_) {}
       const T = () => I18N[currentLang] || I18N.en;
       const segLabel = (rawName) => (T().segments && T().segments[rawName]) || rawName || 'HILL PASS';
+      // The written pace note (路书) always follows the settings UI language.
+      paceNotes.setLanguage(currentLang);
 
       // Cached DOM handles
       const elDriftVal    = document.getElementById('driftVal');
@@ -2072,6 +2268,9 @@
       const elSpeedNum    = document.getElementById('speedNum');
       const elRpmArc      = document.getElementById('rpmArc');
       const elRpmNeedle   = document.getElementById('rpmNeedle');
+      const elGearBadge   = document.getElementById('gearBadge');
+      const elGearToast   = document.getElementById('gearToast');
+      const elBtnRev      = document.getElementById('mBtnRev');
       const elMapCanvas   = document.getElementById('miniMap');
       const mapCtx        = elMapCanvas ? elMapCanvas.getContext('2d') : null;
       const elMuteBtn     = document.getElementById('muteBtn');
@@ -2231,6 +2430,8 @@
         const d = T(), u = d.ui;
         // Co-Driver speech ALWAYS stays unified English ('en-US')!
         audio.speechLang = 'en-US';
+        // The WRITTEN pace note (路书) follows the chosen interface language.
+        paceNotes.setLanguage(lang);
 
         // HUD labels
         setTxt('lblDriftScore', d.driftScore);
@@ -2243,6 +2444,7 @@
         setTxt('hintView', d.hintView);
         setTxt('hintStage', d.hintStage);
         setTxt('hintPause', d.hintPause);
+        setTxt('hintReverse', d.hintReverse);
         setTxt('settingsBtnTxt', d.settingsBtn);
 
         // Bottom-right retained buttons
@@ -2322,8 +2524,45 @@
         return currentLang;
       }
 
-      const ALL_TABS = ['graphics', 'audio', 'driving', 'language'];
-      function setSettingsTab(tab) {
+      // =====================================================================
+      // REVERSE GEAR SELECTOR (D <-> R) — keyboard X, gamepad B, mobile REV
+      // =====================================================================
+      let gearToastTimer = null;
+      function showGearToast(text, tone) {
+        if (!elGearToast) return;
+        elGearToast.textContent = text;
+        elGearToast.setAttribute('data-tone', tone || 'info');
+        elGearToast.classList.add('show');
+        if (gearToastTimer) clearTimeout(gearToastTimer);
+        gearToastTimer = setTimeout(() => {
+          if (elGearToast) elGearToast.classList.remove('show');
+          gearToastTimer = null;
+        }, 1700);
+      }
+
+      function syncGearUI() {
+        const g = (car.gear === 'R') ? 'R' : 'D';
+        if (elGearBadge) {
+          if (elGearBadge.getAttribute('data-gear') !== g) elGearBadge.setAttribute('data-gear', g);
+          if (elGearBadge.textContent !== g) elGearBadge.textContent = g;
+        }
+        if (elBtnRev && elBtnRev.getAttribute('data-gear') !== g) elBtnRev.setAttribute('data-gear', g);
+      }
+
+      function requestGearShift(silent) {
+        const res = (car.shiftGear) ? car.shiftGear() : { ok: false, gear: 'D', reason: 'unsupported' };
+        if (res.ok) {
+          if (!silent) audio.playUiSound('select');
+          showGearToast(res.gear === 'R' ? T().gearR : T().gearD, 'info');
+        } else if (res.reason === 'tooFast') {
+          if (!silent) audio.playUiSound('hover');
+          showGearToast(T().gearShiftFail, 'warn');
+        }
+        syncGearUI();
+        return res;
+      }
+
+      const ALL_TABS = ['graphics', 'audio', 'driving', 'language'];      function setSettingsTab(tab) {
         activeSettingsTab = ALL_TABS.indexOf(tab) >= 0 ? tab : 'graphics';
         document.querySelectorAll('.mg-nav[data-tab]').forEach((b) => {
           b.classList.toggle('active', b.dataset.tab === activeSettingsTab);
@@ -2618,6 +2857,7 @@
       mobileCtrl = new PV.MobileTouchController({
         onToggleCam: () => applyCamModeUI(camMode === 'chase' ? 'cockpit' : 'chase'),
         onOpenSettings: () => openSettings(activeSettingsTab),
+        onToggleReverse: () => requestGearShift(),
       });
       const elMobileTg = document.getElementById('optMobileCtrl');
       if (elMobileTg) elMobileTg.addEventListener('click', () => {
@@ -2684,6 +2924,7 @@
           return;
         }
         if (e.code === 'KeyR' && !e.repeat) resetRunWithNewSeed();
+        if (e.code === 'KeyX' && !e.repeat) requestGearShift();
         if (e.code === 'KeyT' && !e.repeat) applyWeatherUI(weatherOrder[(weatherOrder.indexOf(PV.LIGHT.weatherKey) + 1) % weatherOrder.length]);
         if (e.code === 'KeyC' && !e.repeat) applyTimeUI(timeOrder[(timeOrder.indexOf(PV.LIGHT.timeKey) + 1) % timeOrder.length]);
         if (e.code === 'KeyF' && !e.repeat) applyFilterUI(filterOrder[(filterOrder.indexOf(PV.LIGHT.filterKey) + 1) % filterOrder.length]);
@@ -2700,6 +2941,7 @@
       const _acousticEnv = { tunnel: 0, bridge: 0, surfMode: 0, themeId: 0, bridgeStyle: 'none', waterNearby: 0, forestFactor: 0, exposure: 0.5 };
       const _upVecReuse = [0, 1, 0];
       const _dtHudReuse = { kmh: 0, gear: 1, gearLabel: '1', rpmNorm: 0.5 };
+      let _gpRevLatch = false;
 
       function readInput() {
         let steer = 0, throttle = 0, brake = 0, handbrake = false, boost = false;
@@ -2717,6 +2959,10 @@
           if (gp.buttons[6] && gp.buttons[6].value > 0.1) brake = gp.buttons[6].value;
           if (gp.buttons[4] && gp.buttons[4].pressed) handbrake = true;
           if (gp.buttons[5] && gp.buttons[5].pressed) boost = true;
+          // Gamepad B (button 1) toggles the D/R selector (edge triggered).
+          const revDown = !!(gp.buttons[1] && gp.buttons[1].pressed);
+          if (revDown && !_gpRevLatch) requestGearShift();
+          _gpRevLatch = revDown;
         }
         _inputReuse.steer = steer; _inputReuse.throttle = throttle; _inputReuse.brake = brake;
         _inputReuse.handbrake = handbrake; _inputReuse.boost = boost;
@@ -2731,6 +2977,7 @@
       let prevCamYawForHud = 0, prevSpeedForHud = 0;
 
       function updateCamera(dt, snap) {
+        const reversing = (car.gear === 'R');
         const sp = track.sampleAtS(car.s);
         const spAhead = track.sampleAtS(car.s + 16.0);
         const roadYaw = sp ? sp.yaw : car.yaw;
@@ -2802,8 +3049,8 @@
           camPos[0] = m[0]*ex + m[4]*ey + m[8]*ez  + m[12];
           camPos[1] = m[1]*ex + m[5]*ey + m[9]*ez  + m[13];
           camPos[2] = m[2]*ex + m[6]*ey + m[10]*ez + m[14];
-          const kx = 0.30 + (car.steerInput || 0) * 0.45 + (car.driftAngle || 0) * 1.15;
-          const ky = 0.70 + al.yOff + Math.sin(smoothCamPitch) * 0.55, kz = 12.0;
+          const kx = (reversing ? -1 : 1) * (0.30 + (car.steerInput || 0) * 0.45 + (car.driftAngle || 0) * 1.15);
+          const ky = (reversing ? 1.18 : 0.70) + al.yOff + Math.sin(smoothCamPitch) * 0.55, kz = reversing ? -12.0 : 12.0;
           camLook[0] = m[0]*kx + m[4]*ky + m[8]*kz  + m[12];
           camLook[1] = m[1]*kx + m[5]*ky + m[9]*kz  + m[13];
           camLook[2] = m[2]*kx + m[6]*ky + m[10]*kz + m[14];
@@ -2819,8 +3066,21 @@
           camLook[2] = car.visPos[2];
           camRoll = 0;
         } else {
-          camPos[0] = tx; camPos[1] = ty; camPos[2] = tz;
-          camLook[0] = lx; camLook[1] = ly; camLook[2] = lz;
+          if (reversing) {
+            // Reverse camera: the rig sits AHEAD of the car and looks back at it, exactly
+            // like a real reverse camera — the car always drives away from the lens
+            // instead of straight into it.
+            const rDist = smoothDistBack + 1.4;
+            camPos[0] = car.visPos[0] + sy * rDist + rx * springSwing + shX;
+            camPos[1] = car.visPos[1] + smoothHeight + 0.55 + shY;
+            camPos[2] = car.visPos[2] + cy * rDist + rz * springSwing;
+            camLook[0] = car.visPos[0] - sy * 1.5;
+            camLook[1] = car.visPos[1] + 0.95;
+            camLook[2] = car.visPos[2] - cy * 1.5;
+          } else {
+            camPos[0] = tx; camPos[1] = ty; camPos[2] = tz;
+            camLook[0] = lx; camLook[1] = ly; camLook[2] = lz;
+          }
           camRoll = snap ? targetRoll : (camRoll + (targetRoll - camRoll) * (1.0 - Math.exp(-8.5 * dt)));
         }
 
@@ -2957,6 +3217,7 @@
         }
         const dtHud = PV.getDrivetrainTelemetry ? PV.getDrivetrainTelemetry(car, _dtHudReuse) : _dtHudReuse;
         const rpmNorm = dtHud.rpmNorm;
+        syncGearUI();
         if (elRpmArc) elRpmArc.style.strokeDashoffset = (110 * (1 - rpmNorm)).toFixed(1);
         if (elRpmNeedle) elRpmNeedle.style.transform = `rotate(${(-115 + rpmNorm * 230).toFixed(1)}deg)`;
         if (elWaveInfo) {
@@ -3206,6 +3467,28 @@
         getLanguage() { return currentLang; },
         getAudioState() { return audio.getState(); },
         getPaceNote() { return paceNotes.getState(); },
+        getGear() { return { gear: car.gear, reversing: car.gear === 'R', speed: car.speed, s: car.s, lat: car.lat }; },
+        placeCar(s, lat, speedMs) {
+          const sp0 = track.sampleAtS(s);
+          if (!sp0) return null;
+          car.s = s; car.lat = lat;
+          car.vLong = speedMs || 0; car.vLat = 0; car.yawRate = 0; car.headingErr = 0;
+          car.speed = Math.abs(speedMs || 0); car.driftAngle = 0; car.slipAngle = 0;
+          car.step(0.016, { steer: 0, throttle: 0, brake: 0, handbrake: false, boost: false }, track);
+          car.syncVisualPose();
+          paceNotes.reset();
+          return this.getCarState();
+        },
+        getCarState() {          return {
+            gear: car.gear, s: car.s, lat: car.lat, speed: car.speed,
+            vLong: car.vLong, vLat: car.vLat, yawRate: car.yawRate,
+            headingErr: car.headingErr, driftAngle: car.driftAngle,
+            onShoulder: !!car.onShoulder, maxLatAllowed: car.maxLatAllowed || 0,
+            surfaceType: car.surfaceType, gripFactor: car.gripFactor,
+            gradePct: car.gradePct || 0, boosting: !!car.boosting, autoDemo: !!car.autoDemo,
+          };
+        },
+        toggleGear() { const res = requestGearShift(true); updateHUD(); return res; },
         getRadioState() { return radio.getState(); },
         setRadioEnabled(on) { const res = radio.setEnabled(!!on, false); syncSettingsUI(); return res; },
         tuneRadio(deltaOrIdx, isAbs) { const res = radio.tune(deltaOrIdx, !!isAbs); syncSettingsUI(); return res; },

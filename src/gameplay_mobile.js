@@ -13,6 +13,7 @@
       splash: 'SPLASH THROUGH', cleanSec: 'CLEAN SECTOR', cpClear: 'SPLIT CLEAR',
       wallBreak: 'WALL HIT • CHAIN LOST',
       steerL: 'L', steerR: 'R', gas: 'GAS', brake: 'BRAKE', drift: 'DRIFT', boost: 'NOS',
+      rev: 'REV',
       autoGasTag: 'AUTO',
     },
     zh: {
@@ -21,6 +22,7 @@
       splash: '破浪涉水', cleanSec: '无撞赛段', cpClear: '分段通过',
       wallBreak: '擦墙中断连击',
       steerL: 'L', steerR: 'R', gas: '油门', brake: '刹车', drift: '漂移', boost: '氮气',
+      rev: '倒车',
       autoGasTag: '自动',
     },
     ja: {
@@ -29,6 +31,7 @@
       splash: 'スプラッシュ', cleanSec: 'クリーン区間', cpClear: 'スプリット通過',
       wallBreak: '壁接触・チェイン途切れ',
       steerL: 'L', steerR: 'R', gas: 'アクセル', brake: 'ブレーキ', drift: 'ドリフト', boost: 'ブースト',
+      rev: 'リバース',
       autoGasTag: 'AUTO',
     },
   };
@@ -247,6 +250,7 @@
       this._btnBrake = document.getElementById('mBtnBrake');
       this._btnDrift = document.getElementById('mBtnDrift');
       this._btnBoost = document.getElementById('mBtnBoost');
+      this._btnRev = document.getElementById('mBtnRev');
       this._btnCam = document.getElementById('mBtnCam');
       this._btnPause = document.getElementById('mBtnPause');
 
@@ -282,6 +286,7 @@
       setT('mLblBrake', c.brake);
       setT('mLblDrift', c.drift);
       setT('mLblBoost', c.boost);
+      setT('mLblRev', c.rev);
       setT('mAutoTag', c.autoGasTag);
     }
 
@@ -289,7 +294,7 @@
       this._steerPtr = null;
       this._btnPtrs.clear();
       this.steer = 0; this.throttle = 0; this.brake = 0; this.handbrake = false; this.boost = false;
-      [this._steerL, this._steerR, this._btnGas, this._btnBrake, this._btnDrift, this._btnBoost].forEach((el) => {
+      [this._steerL, this._steerR, this._btnGas, this._btnBrake, this._btnDrift, this._btnBoost, this._btnRev].forEach((el) => {
         if (el) el.classList.remove('pressed');
       });
     }
@@ -374,6 +379,14 @@
       bindBtn(this._btnBrake, 'brake');
       bindBtn(this._btnDrift, 'drift');
       bindBtn(this._btnBoost, 'boost');
+
+      // REV is a MODE toggle (D <-> R), not a hold-to-press pedal.
+      if (this._btnRev) {
+        this._btnRev.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          if (this._cb.onToggleReverse) this._cb.onToggleReverse();
+        });
+      }
 
       if (this._btnCam) {
         this._btnCam.addEventListener('pointerdown', (e) => {

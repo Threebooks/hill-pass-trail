@@ -364,6 +364,31 @@
   .speed-unit { font-size: 12.5px; font-weight: 900; font-style: italic; color: #ff6b18; }
   .speed-lbl { font-size: 10px; font-weight: 900; letter-spacing: 1.8px; color: #aeb6c0; margin-top: 2px; white-space: nowrap; }
 
+  /* D / R gear badge (reverse gear selector) */
+  .gear-badge {
+    width: 30px; height: 38px; display: flex; align-items: center; justify-content: center;
+    background: #0b0d11; color: #f5f3ee; border: 2.5px solid #f5f3ee;
+    box-shadow: 4px 4px 0 #090b0f;
+    font-size: 19px; font-weight: 900; font-style: italic; line-height: 1;
+  }
+  .gear-badge[data-gear="R"] {
+    background: #e52521; color: #ffffff; border-color: #090b0f;
+    animation: gearPulse 0.85s ease-in-out infinite;
+  }
+  @keyframes gearPulse {
+    0%, 100% { box-shadow: 4px 4px 0 #090b0f; }
+    50% { box-shadow: 4px 4px 0 #090b0f, 0 0 14px rgba(229, 37, 33, 0.9); }
+  }
+  #gearToast {
+    position: absolute; left: 50%; bottom: 104px; transform: translate(-50%, 10px) skewX(-8deg);
+    padding: 5px 13px; background: #0b0d11; color: #f5f3ee; border: 2px solid #ff6b18;
+    box-shadow: 4px 4px 0 #090b0f; font-size: 11px; font-weight: 900; letter-spacing: 1px;
+    opacity: 0; pointer-events: none; white-space: nowrap;
+    transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #gearToast.show { opacity: 1; transform: translate(-50%, 0) skewX(-8deg); }
+  #gearToast[data-tone="warn"] { border-color: #e52521; color: #ffb3b1; }
+
   .br-wrap { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
   .hints { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 900; letter-spacing: 0.7px; color: #f5f3ee; text-shadow: 1.5px 1.5px 0 #0b0d11; white-space: nowrap; }
   .kcap { padding: 2px 6px; background: #f5f3ee; color: #0b0d11; border: 1.5px solid #0b0d11; box-shadow: 2px 2px 0 #0b0d11; font-size: 10px; font-weight: 900; }
@@ -770,6 +795,9 @@
     width: 40px; height: 34px; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
   }
+  .m-rev-btn { flex-direction: column; gap: 1px; }
+  .m-rev-btn .m-lbl { font-size: 8px; font-weight: 900; letter-spacing: 0.6px; }
+  .m-rev-btn[data-gear="R"] { background: #e52521; color: #ffffff; border-color: #090b0f; }
   .mg-btn-ico { width: 14px; height: 14px; display: inline-block; vertical-align: -2px; margin-right: 5px; flex: 0 0 auto; }
 
   @media (max-width: 920px), (max-height: 520px) {
@@ -975,6 +1003,12 @@
         <span id="fpsMs">16.7ms</span>
       </div>
       <div class="m-top-tools">
+        <button class="m-pad m-tool-btn m-rev-btn" id="mBtnRev" data-gear="D" aria-label="Reverse gear">
+          <svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square">
+            <path d="M4 8.5h13"/><path d="M9.5 4 5 8.5 9.5 13"/><path d="M20 15.5H7"/><path d="M14.5 12 19 15.5 14.5 19"/>
+          </svg>
+          <span class="m-lbl" id="mLblRev">REV</span>
+        </button>
         <button class="m-pad m-tool-btn" id="mBtnCam" aria-label="Camera">
           <svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
             <rect x="2.5" y="6" width="13.5" height="12" rx="1"/><polygon points="16,10 21.5,7 21.5,17 16,14"/><circle cx="9.2" cy="12" r="2.4"/>
@@ -1005,6 +1039,7 @@
         </svg>
         <div class="rpm-needle" id="rpmNeedle"></div>
       </div>
+      <div class="gear-badge" id="gearBadge" data-gear="D" aria-live="polite">D</div>
       <div class="speed-read">
         <div class="speed-top"><span class="speed-num" id="speedNum">121</span><span class="speed-unit">KM/H</span></div>
         <div class="speed-lbl" id="lblSpeed">SPEED</div>
@@ -1012,12 +1047,15 @@
     </div>
   </div>
 
+  <div id="gearToast" aria-live="polite"></div>
+
   <div class="hud-br">
     <div class="br-wrap">
       <div id="waveInfo">GENTLE CURVE • →0% • 00:00.00</div>
       <div class="hints">
         <span><span class="kcap">SPACE</span> <span id="hintDrift">DRIFT</span></span>
         <span><span class="kcap">SHIFT</span> <span id="hintBoost">BOOST</span></span>
+        <span><span class="kcap">X</span> <span id="hintReverse">REVERSE</span></span>
         <span><span class="kcap">B</span> <span id="hintRadio">RADIO</span></span>
         <span><span class="kcap">V</span> <span id="hintView">VIEW</span></span>
         <span><span class="kcap">R</span> <span id="hintStage">NEW STAGE</span></span>

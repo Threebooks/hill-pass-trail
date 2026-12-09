@@ -13,8 +13,8 @@ OUT_HTML = os.path.join(ROOT, 'index.html')
 MODULES = [
     'glsl_common.js', 'textures.js', 'frame_post.js', 'sky_backdrop.js',
     'track_ground.js', 'trees_foliage.js', 'blades_flowers.js',
-    'cockpit_v4.js', 'rallycar.js', 'fx_rain.js', 'gameplay_mobile.js',
-    'sim_state.js', 'hud_audio.js',
+    'cockpit_v4.js', 'car_visual.js', 'rallycar.js', 'fx_rain.js',
+    'gameplay_mobile.js', 'sim_state.js', 'hud_audio.js',
 ]
 
 _DIV_PREV_WORDS = {

@@ -41,3 +41,9 @@ jobs:
       - name: Runtime Probe (fixed-timestep rate & drive sanity)
         run: |
           python qa/probe_runtime.py --html index.html --seconds 4.0 --timeout 600
+
+      - name: Steering Direction Regression (drive + reverse)
+        run: python qa/probe_steering.py --html index.html
+
+      - name: Graphics Override Contract (runtime quality switches)
+        run: python qa/probe_graphics.py --html index.html --out qa_out

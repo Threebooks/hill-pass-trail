@@ -19,13 +19,18 @@
       this.extHalfFloat = gl.getExtension('EXT_color_buffer_half_float');
       this.maxSamples = gl.getParameter(gl.MAX_SAMPLES) || 0;
       this.qualityKey = 'xultra';
-      this.quality = PV.QUALITY_PRESETS.xultra;
+      // Clone the preset so runtime overrides never mutate PV.QUALITY_PRESETS.
+      this.quality = Object.assign({}, PV.QUALITY_PRESETS.xultra);
       this.kuwaharaOverride = null;
       this.dprOverride = null;
+      this.dprFollowPreset = true;
       this.shadowOverride = null;
       this.ssrOverride = null;
       this.lensOverride = null;
       this.bloomOverride = null;
+      this.grassOverride = null;
+      this.msaaOverride = null;
+      this.compositeOverride = null;
       this.width = 1280; this.height = 720;
 
       this.viewMat = M4.create(); this.projMat = M4.create(); this.vpMat = M4.create();
@@ -127,6 +132,7 @@
           gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
         }
       `;
+      this._quadVS = quadVS;
       this.quadVao = gl.createVertexArray();
 
       this.bloomPrefilterProg = PV.createProgram(gl, quadVS, `#version 300 es
@@ -179,7 +185,7 @@
         }
       `);
 
-      this.compositeProg = PV.createProgram(gl, quadVS, `#version 300 es
+      const compositeFS = `#version 300 es
         precision highp float;
         in vec2 vUv;
         uniform sampler2D uScene;
@@ -395,6 +401,12 @@
         void main() {
           vec4 centerS = texture(uScene, vUv);
           if (any(isnan(centerS.rgb)) || any(isinf(centerS.rgb))) centerS.rgb = vec3(0.0);
+          // Debug path (COMPOSITE_BYPASS): bypass the whole uber-composite so the
+          // cost of the post chain can be isolated from the cost of the scene pass.
+          #ifdef COMPOSITE_BYPASS
+            fragColor = vec4(acesFilm(centerS.rgb * uExposure + vec3(0.002)), 1.0);
+            return;
+          #endif
           float depthRaw = texture(uDepth, vUv).r;
           float linZ = linearDepth(depthRaw);
           bool isSkyOrMtn = (centerS.a < 0.60) || (depthRaw >= 0.9992);
@@ -709,25 +721,55 @@
           float dither = grain + (ign(gl_FragCoord.xy + fract(uTime) * 37.0) - 0.5) / 255.0;
           fragColor = vec4(clamp(col + dither, 0.0, 1.0), 1.0);
         }
-      `);
+      `;
+      this.compositeProg = PV.createProgram(gl, quadVS, compositeFS);
+      // Debug variant: the uber-composite is bypassed entirely so the cost of the
+      // post chain can be isolated from the cost of the scene pass. Compiled as a
+      // separate program (so the normal path stays completely free of the branch)
+      // and only on first use, so the boot time is unaffected.
+      this.compositeBypassProg = null;
+      this._compositeFS = compositeFS;
+    }
+
+    _getCompositeBypassProg() {
+      if (!this.compositeBypassProg) {
+        this.compositeBypassProg = PV.createProgram(this.gl, this._quadVS,
+          this._compositeFS.replace('#version 300 es', '#version 300 es\n#define COMPOSITE_BYPASS 1'));
+      }
+      return this.compositeBypassProg;
     }
 
     setQuality(key) {
+      const samePreset = this.qualityKey === key;
       this.qualityKey = PV.QUALITY_PRESETS[key] ? key : 'high';
-      this.quality = PV.QUALITY_PRESETS[this.qualityKey];
-      this.dprOverride = null;
+      this.quality = Object.assign({}, PV.QUALITY_PRESETS[this.qualityKey]);
+      // A manually tuned render scale SURVIVES a quality-preset switch — that is
+      // the whole point: switching presets must never silently cost the player
+      // frames. Clicking the *same* preset again re-applies it completely (and
+      // therefore restores the preset's own render scale).
+      if (samePreset) { this.dprOverride = null; this.dprFollowPreset = true; }
       this.shadowOverride = null;
       this.ssrOverride = null;
       this.lensOverride = null;
       this.kuwaharaOverride = null;
       this.bloomOverride = null;
+      this.grassOverride = null;
+      this.msaaOverride = null;
+      this.compositeOverride = null;
       this._buildShadowFBO(this.quality.shadowSize);
       this.resize(this.canvas.clientWidth || 1280, this.canvas.clientHeight || 720);
     }
 
     setCustomOption(key, val) {
       if (key === 'dpr') {
-        this.dprOverride = (val === null || val === undefined) ? null : Math.max(0.6, Math.min(2.0, Number(val) || 1.0));
+        if (val === null || val === undefined) {
+          // Clear the manual override -> follow the preset again.
+          this.dprOverride = null;
+          this.dprFollowPreset = true;
+        } else {
+          this.dprOverride = Math.max(0.6, Math.min(2.0, Number(val) || 1.0));
+          this.dprFollowPreset = false;
+        }
         this.resize(this.canvas.clientWidth || 1280, this.canvas.clientHeight || 720);
       } else if (key === 'shadowSize') {
         const sz = (val === null || val === undefined) ? null : Math.max(512, Math.min(4096, Number(val) || 2048));
@@ -741,6 +783,21 @@
         this.kuwaharaOverride = (val === null || val === undefined) ? null : !!val;
       } else if (key === 'bloom') {
         this.bloomOverride = (val === null || val === undefined) ? null : !!val;
+      } else if (key === 'grassDensity') {
+        // Scales the instanced grass/flora draw counts. 0 = fully hidden, 1 = preset default.
+        const g = (val === null || val === undefined) ? null : Math.max(0, Math.min(1, Number(val)));
+        this.grassOverride = (g === null || Number.isNaN(g)) ? null : g;
+        this.quality = Object.assign({}, this.quality, {
+          grassDensity: this.grassOverride === null ? PV.QUALITY_PRESETS[this.qualityKey].grassDensity : this.grassOverride,
+        });
+      } else if (key === 'msaa') {
+        // 0 disables multisampling. Rebuilds the main FBOs, so it costs a frame.
+        const m = (val === null || val === undefined) ? null : Math.max(0, Math.min(4, Math.round(Number(val) || 0)));
+        this.msaaOverride = (m === null || Number.isNaN(m)) ? null : m;
+        this.resize(this.canvas.clientWidth || 1280, this.canvas.clientHeight || 720);
+      } else if (key === 'composite') {
+        // Debug: bypass the uber-composite to isolate the post-chain cost.
+        this.compositeOverride = (val === null || val === undefined) ? null : !!val;
       }
     }
 
@@ -748,11 +805,14 @@
       return {
         qualityKey: this.qualityKey,
         dpr: this.dprOverride !== null ? this.dprOverride : this.quality.dpr,
+        dprFollowPreset: this.dprFollowPreset,
         shadowSize: this.shadowOverride !== null ? this.shadowOverride : this.quality.shadowSize,
         ssr: this.ssrOverride !== null ? this.ssrOverride : !!this.quality.ssr,
         lensQuality: this.lensOverride !== null ? this.lensOverride : (this.quality.lensQuality || 2.0),
         kuwahara: this.kuwaharaOverride !== null ? this.kuwaharaOverride : !!this.quality.kuwahara,
         bloom: this.bloomOverride !== null ? this.bloomOverride : !!this.quality.bloom,
+        grassDensity: this.quality.grassDensity,
+        msaa: this.msaaOverride !== null ? this.msaaOverride : this.quality.msaa,
         width: this.width,
         height: this.height,
       };
@@ -798,7 +858,7 @@
       const useHDR = !!(this.extFloat || this.extHalfFloat);
       const colorInternal = useHDR ? gl.RGBA16F : gl.RGBA8;
       const colorType = useHDR ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
-      const samples = Math.min(this.quality.msaa, this.maxSamples);
+      const samples = Math.min(this.msaaOverride !== null ? this.msaaOverride : this.quality.msaa, this.maxSamples);
       this.useMSAA = samples >= 2;
 
       this.sceneColorTex = gl.createTexture();
@@ -950,7 +1010,8 @@
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, this.width, this.height);
-      const cp = this.compositeProg;
+      const useComposite = this.compositeOverride !== null ? this.compositeOverride : true;
+      const cp = useComposite ? this.compositeProg : this._getCompositeBypassProg();
       gl.useProgram(cp.prog);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sceneColorTex); gl.uniform1i(cp.u.uScene, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.bloomMips[0].tex); gl.uniform1i(cp.u.uBloom, 1);

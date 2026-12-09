@@ -272,7 +272,7 @@
   // High-Fidelity Quality Presets (4096 soft shadows, high DPR, dense multi-species foliage, long vista)
   PV.QUALITY_PRESETS = {
     low:     { label: 'LOW',      dpr: 1.00, shadowSize: 1024, msaa: 0, bloom: true,  kuwahara: false, ssr: false, lensQuality: 1, grassDensity: 0.55, rainScale: 0.55, fogNear: 42, fogFar: 580 },
-    med:     { label: 'MED',      dpr: 1.15, shadowSize: 1536, msaa: 2, bloom: true,  kuwahara: false, ssr: false, lensQuality: 1, grassDensity: 0.80, rainScale: 0.85, fogNear: 42, fogFar: 680 },
+    med:     { label: 'MED',      dpr: 1.00, shadowSize: 1536, msaa: 2, bloom: true,  kuwahara: false, ssr: false, lensQuality: 1, grassDensity: 0.80, rainScale: 0.85, fogNear: 42, fogFar: 680 },
     high:    { label: 'ULTRA',    dpr: 1.50, shadowSize: 2048, msaa: 4, bloom: true,  kuwahara: false, ssr: true, lensQuality: 2, grassDensity: 1.00, rainScale: 1.15, fogNear: 46, fogFar: 920 },
     xultra: { label: 'XULTRA',   dpr: 1.75, shadowSize: 4096, msaa: 4, bloom: true,  kuwahara: false, ssr: true, lensQuality: 3, grassDensity: 1.00, rainScale: 1.25, fogNear: 48, fogFar: 980 },
   };
@@ -281,6 +281,7 @@
   const GEAR_TOPS = [0, 38, 68, 98, 128, 158, 215];
   PV.getDrivetrainTelemetry = function (car, out) {
     const t = out || {};
+    const reversing = !!(car && car.gear === 'R');
     const kmh = Math.max(0, (car && car.speed ? car.speed : 0) * 3.6);
     let gear = 1;
     if (kmh < 4) gear = 0;
@@ -291,13 +292,16 @@
     }
     const lowK = gear > 0 ? GEAR_TOPS[gear - 1] * 0.72 : 0;
     const hiK = gear > 0 ? GEAR_TOPS[gear] : 38;
-    const baseNorm = gear === 0 ? 0.14 : Math.max(0.24, Math.min(0.96, (kmh - lowK) / Math.max(12, hiK - lowK)));
+    let baseNorm = gear === 0 ? 0.14 : Math.max(0.24, Math.min(0.96, (kmh - lowK) / Math.max(12, hiK - lowK)));
     const boostAdd = (car && car.boosting) ? 0.08 : 0.0;
     const driftSlip = Math.min(0.10, Math.abs(car && car.driftAngle ? car.driftAngle : 0) * 0.18);
+    // Reverse gear: the drivetrain idles high and the tacho follows the reverse speed.
+    if (reversing) baseNorm = 0.34 + Math.min(0.46, (kmh / 42.0) * 0.46);
     const rpmNorm = Math.max(0.14, Math.min(0.99, baseNorm + boostAdd + driftSlip));
     t.kmh = kmh;
-    t.gear = gear;
-    t.gearLabel = gear === 0 ? 'N' : String(gear);
+    t.gear = reversing ? -1 : gear;
+    t.gearLabel = reversing ? 'R' : (gear === 0 ? 'N' : String(gear));
+    t.reversing = reversing;
     t.rpmNorm = rpmNorm;
     t.rpm = Math.round(1350 + rpmNorm * 6150);
     return t;
