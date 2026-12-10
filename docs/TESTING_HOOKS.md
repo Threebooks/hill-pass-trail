@@ -58,8 +58,11 @@ python qa/probe_runtime.py --html index.html --software-gl \
 
 `probe_runtime.py` asserts that the simulation holds its fixed 60 Hz clock. A
 software rasterizer renders at 1–2 fps, so the accumulator always reaches
-`MAX_SIM_STEPS = 5` (`src/hud_audio.js:3340`) before it can catch up. The probe
-therefore accepts a renderer-bound run only when the loop *saturates* that clamp
+`MAX_SIM_STEPS = 5` (`src/hud_audio.js:3340`) before it can catch up. The probe samples until at least four frames actually arrived
+(`--min-frames`, 90s cap) rather than trusting a fixed wall-clock window, because
+a SwiftShader frame can take seconds and an 8s sample occasionally caught zero
+frames and reported a dead loop. It then accepts a renderer-bound run only when the
+loop *saturates* that clamp
 (`stepsPerFrame >= 0.5 * maxSteps`, printed as `RENDERER-BOUND`); a loop that loses
 time with clamp capacity to spare still fails. The half-clamp line, not 80%, is the
 cut because a shared runner's rasteriser load swings between runs and 80% flipped

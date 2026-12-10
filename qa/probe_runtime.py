@@ -64,6 +64,8 @@ def main():
     ap.add_argument('--viewport', default='1280x720', help='Browser viewport as WxH.')
     ap.add_argument('--scene-quality', default=None, choices=('low', 'med', 'high', 'xultra'),
                     help='Force a quality preset after boot.')
+    ap.add_argument('--min-frames', type=int, default=4,
+                    help='Measure until this many frames were presented (software GL may need 10s per frame).')
     args = ap.parse_args()
 
     html = os.path.abspath(args.html)
@@ -93,13 +95,25 @@ def main():
             page.evaluate(f"() => window.__G.setQuality('{args.scene_quality}')")
         page.evaluate('() => { if (window.__G.isSettingsOpen()) window.__G.closeSettings(); window.__G.setPaused(false); }')
         time.sleep(0.5)
+        # A fixed wall-clock window is wrong under software rendering: SwiftShader
+        # can take seconds per frame, so an 8s sample may catch zero frames and
+        # report "the loop never ran". Sample until real frames arrive instead,
+        # and derive every rate from the window that actually elapsed.
         a = page.evaluate('() => window.__G.getFixedStep()')
-        time.sleep(args.seconds)
-        c = page.evaluate('() => window.__G.getFixedStep()')
+        t0 = time.time()
+        limit = time.time() + max(90.0, args.seconds * 8.0)
+        min_frames = max(1, args.min_frames)
+        frames = 0
+        while True:
+            time.sleep(0.5)
+            c = page.evaluate('() => window.__G.getFixedStep()')
+            frames = c['simFrames'] - a['simFrames']
+            if frames >= min_frames or time.time() >= limit:
+                break
+        elapsed = max(1e-6, time.time() - t0)
 
         steps = c['stepsTotal'] - a['stepsTotal']
-        frames = c['simFrames'] - a['simFrames']
-        steps_per_sec = steps / max(1e-6, args.seconds)
+        steps_per_sec = steps / elapsed
 
         s0 = page.evaluate('() => window.__G.stats().s')
         page.keyboard.down('KeyW')
@@ -113,7 +127,7 @@ def main():
             'viewport': args.viewport,
             'softwareGl': bool(args.software_gl),
             'sceneQuality': args.scene_quality,
-            'windowSeconds': args.seconds,
+            'windowSeconds': round(elapsed, 2),
             'simStepsInWindow': steps,
             'renderFramesInWindow': frames,
             'stepsPerFrame': round(steps / max(1, frames), 4),
@@ -129,7 +143,7 @@ def main():
         # not, the fixed-step contract degrades to "saturate the per-frame clamp":
         # the simulation must still advance every frame instead of shedding time.
         max_steps = int(c.get('maxSteps') or 1)
-        render_fps = frames / max(1e-6, args.seconds)
+        render_fps = frames / elapsed
         report['renderFpsMeasured'] = round(render_fps, 2)
         report['maxStepsPerFrame'] = max_steps
         report['renderBound'] = render_fps < 50.0
@@ -149,7 +163,15 @@ def main():
     # Half the clamp is already saturation territory: a runner whose rasteriser
     # load fluctuates must not flip the verdict between runs.
     saturated = report['stepsPerFrame'] >= report['maxStepsPerFrame'] * 0.5
-    if sim_hz_gap <= 3.0:
+    if report['renderFramesInWindow'] == 0:
+        gh(
+            'error',
+            f"FAIL: no frame was presented in {report['windowSeconds']}s under "
+            f"{report['browserChannel']} (softwareGl={report['softwareGl']}): "
+            f"the renderer never ran, so the simulation clock cannot be judged"
+        )
+        ok = False
+    elif sim_hz_gap <= 3.0:
         print(f"SIM CLOCK: {report['simStepsPerSecond']} Hz (expected ~{report['expectedSimHz']} Hz)")
     elif saturated:
         # Software rasterizers render far below 60 fps, so the accumulator hits its
