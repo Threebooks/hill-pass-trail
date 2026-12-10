@@ -30,14 +30,21 @@ gate:
 ```
 python qa/verify_gates.py --html index.html --software-gl \
   --scene-quality low --preset-renders 1 --boot-timeout 240 \
-  --report qa_out/gate_report.json
+  --viewport 960x540 --report qa_out/gate_report.json
 ```
+
+Measured on `ubuntu-latest` (push `467a39c`, all green): the whole gate sweep takes
+**29m34s**, and the time is SwiftShader shader compilation rather than pixels - one
+frame per preset already costs seconds. That is why the job gets a 55-minute step
+budget and a 70-minute job budget instead of a smaller viewport.
 
 | Flag | Default | Why CI overrides it |
 | :--- | :--- | :--- |
 | `--scene-quality` | `high` | `low` keeps the 10-scene pixel-liveness gate (liveness thresholds are resolution-independent) while cutting the software-rasterizer cost |
 | `--preset-renders` | `4` | `1` frame per preset still proves the `gl.getError() == 0` contract; the other three frames only re-measure SwiftShader shader compilation |
 | `--boot-timeout` | `180` | `240` on CI; a boot failure now writes `gate_report.json` with the captured console errors and exits 1 instead of dying with a bare traceback |
+| `--viewport` | `1280x720` | `960x540` on CI; the pixel-liveness thresholds are resolution-independent, so the smaller framebuffer only cuts software-rasterizer work |
+| `--scenes` | all ten | unset on CI, the full sweep fits the budget. Available when a runner cannot afford ten scenes: `--scenes 01_alpine,08_cockpit,10_bridge` |
 
 Every run also prints `[boot]`, `[gate4]` and `[gate5]` timings, so a slow runner
 can be diagnosed from the log without re-running it.

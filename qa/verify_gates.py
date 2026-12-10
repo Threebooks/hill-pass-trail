@@ -109,7 +109,7 @@ def _write_report(results, report_path):
         print(f'[report] could not write {report_path}: {exc}', flush=True)
 
 
-def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot_timeout=180, scene_quality='high', preset_renders=4, report_path=None, viewport='1280x720'):
+def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot_timeout=180, scene_quality='high', preset_renders=4, report_path=None, viewport='1280x720', scene_labels=None):
     html_abs = os.path.abspath(html_path)
     if not os.path.isfile(html_abs):
         raise FileNotFoundError(f'HTML bundle not found: {html_abs}')
@@ -319,6 +319,10 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
                 ('09_tunnel',  "window.__G.setPair('gentle_curve', 'rock_tunnel', 268); window.__G.setCamMode('chase');"),
                 ('10_bridge',  "window.__G.setPair('lake_overlook', 'arch_bridge', 212); window.__G.setCamMode('chase');"),
             ]
+            if scene_labels:
+                scenes = [s for s in scenes if s[0] in scene_labels]
+                if not scenes:
+                    failures.append(f'Scene filter {sorted(scene_labels)} matched no scene')
             pixel_report = []
             shot_paths = []
             t_scenes = time.perf_counter()
@@ -477,6 +481,11 @@ def main():
         help='Headless page viewport as WxH. SwiftShader cost scales with pixel count, and the pixel-liveness thresholds are resolution independent, so CI shrinks it.',
     )
     ap.add_argument(
+        '--scenes',
+        default='',
+        help='Comma-separated scene labels for Gate 5 (default: all ten). Lets CI run a representative subset when a runner cannot afford the full sweep.',
+    )
+    ap.add_argument(
         '--report',
         default=os.path.join(ROOT, 'qa_out', 'gate_report.json'),
         help='Write the machine-readable JSON report here (empty string disables it).',
@@ -492,6 +501,7 @@ def main():
         preset_renders=max(1, args.preset_renders),
         report_path=args.report or None,
         viewport=args.viewport,
+        scene_labels={s.strip() for s in args.scenes.split(',') if s.strip()} or None,
     )
 
 
