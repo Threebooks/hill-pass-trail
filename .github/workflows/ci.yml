@@ -57,7 +57,7 @@ jobs:
     name: Headless WebGL2 gates (SwiftShader)
     needs: static
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -89,11 +89,15 @@ jobs:
         run: python -m playwright install --with-deps chromium
 
       - name: WebGL2 gates (low scene quality, one frame per preset)
+        timeout-minutes: 28
         run: |
           set -euo pipefail
           mkdir -p qa_out
+          # SwiftShader rasterizes on the CPU, so wall clock scales with pixel count:
+          # 960x540 is 56% of 1280x720's pixels and every gate here is size agnostic.
           python qa/verify_gates.py --html index.html --software-gl \
             --scene-quality low --preset-renders 1 --boot-timeout 240 \
+            --viewport 960x540 \
             --report qa_out/gate_report.json 2>&1 | tee qa_out/gates.log
 
       - name: Gate report summary

@@ -73,6 +73,26 @@ def launch_browser(p, software_gl=False):
     raise RuntimeError('No Chromium/Chrome/Edge browser available for Playwright.')
 
 
+def _anno(msg):
+    """Print a timing line and, on GitHub Actions, mirror it as a check annotation.
+
+    Annotation text is readable through the public check-runs API, which is the only
+    way to see what a timed-out software-rendering runner was doing without log access.
+    """
+    print(msg, flush=True)
+    if os.environ.get('GITHUB_ACTIONS'):
+        print('::notice::' + msg.replace('\n', ' '), flush=True)
+
+
+def parse_viewport(spec):
+    """Parse 'WxH' into a (width, height) tuple, clamped to a sane canvas size."""
+    try:
+        w, h = (int(v) for v in str(spec).lower().split('x'))
+    except (TypeError, ValueError):
+        raise SystemExit(f'bad --viewport {spec!r}: expected WxH, e.g. 960x540')
+    return max(160, min(w, 3840)), max(120, min(h, 2160))
+
+
 def _ms(t0):
     return round((time.perf_counter() - t0) * 1000)
 
@@ -89,7 +109,7 @@ def _write_report(results, report_path):
         print(f'[report] could not write {report_path}: {exc}', flush=True)
 
 
-def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot_timeout=180, scene_quality='high', preset_renders=4, report_path=None):
+def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot_timeout=180, scene_quality='high', preset_renders=4, report_path=None, viewport='1280x720'):
     html_abs = os.path.abspath(html_path)
     if not os.path.isfile(html_abs):
         raise FileNotFoundError(f'HTML bundle not found: {html_abs}')
@@ -111,7 +131,9 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
         with sync_playwright() as p:
             browser, ch = launch_browser(p, software_gl=software_gl)
             results['browserChannel'] = ch
-            page = browser.new_page(viewport={'width': 1280, 'height': 720})
+            vw, vh = parse_viewport(viewport)
+            results['viewport'] = f'{vw}x{vh}'
+            page = browser.new_page(viewport={'width': vw, 'height': vh})
             page.set_default_timeout(boot_timeout * 1000)
             page.on('pageerror', lambda e: errors.append(f'PAGEERROR: {e}'))
             page.on('console', lambda m: errors.append(f'CONSOLE_{m.type}: {m.text}') if m.type == 'error' else None)
@@ -149,7 +171,7 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
                 sys.exit(1)
             results['bootMs'] = _ms(t0)
             results['externalRequests'] = ext_requests
-            print(f'[boot] {results["bootMs"]}ms channel={ch}', flush=True)
+            _anno(f'[boot] {results["bootMs"]}ms channel={ch}')
 
             # Gate 1: Launch overlay + real DOM click START STAGE
             init_open = page.evaluate('() => window.__G.isSettingsOpen()')
@@ -253,9 +275,8 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
                     return {{ avgCpuMs: +((performance.now() - t0) / {preset_renders}).toFixed(2), glErr: gl.getError() }};
                 }}""")
                 qual_perf[q] = qp
-                print(
-                    f'[gate4] {q} wall={_ms(tq)}ms avgCpuMs={qp.get("avgCpuMs")} glErr={qp.get("glErr")}',
-                    flush=True,
+                _anno(
+                    f'[gate4] {q} wall={_ms(tq)}ms avgCpuMs={qp.get("avgCpuMs")} glErr={qp.get("glErr")}'
                 )
                 if qp.get('glErr', -1) != 0:
                     failures.append(f'Quality {q} glErr={qp.get("glErr")}')
@@ -308,7 +329,7 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
                         print(f'[gate5] {label} screenshot skipped: {exc}', flush=True)
                 if not (25.0 <= st['lumaMean'] <= 230.0) or st['lumaStd'] < 18.0:
                     failures.append(f'Scene {label} failed pixel liveness: {st}')
-            print(f'[gate5] total={_ms(t_scenes)}ms scenes={len(pixel_report)}', flush=True)
+            _anno(f'[gate5] total={_ms(t_scenes)}ms scenes={len(pixel_report)}')
             results['scenePixels'] = pixel_report
 
             if save_shots and shot_paths:
@@ -431,6 +452,11 @@ def main():
         help='renderOnce() iterations per quality preset in Gate 4. CI passes 1: SwiftShader shader compiles dominate and the glErr contract is already proven by one frame.',
     )
     ap.add_argument(
+        '--viewport',
+        default='1280x720',
+        help='Headless page viewport as WxH. SwiftShader cost scales with pixel count, and the pixel-liveness thresholds are resolution independent, so CI shrinks it.',
+    )
+    ap.add_argument(
         '--report',
         default=os.path.join(ROOT, 'qa_out', 'gate_report.json'),
         help='Write the machine-readable JSON report here (empty string disables it).',
@@ -445,6 +471,7 @@ def main():
         scene_quality=args.scene_quality,
         preset_renders=max(1, args.preset_renders),
         report_path=args.report or None,
+        viewport=args.viewport,
     )
 
 
