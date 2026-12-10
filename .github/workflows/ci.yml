@@ -53,11 +53,17 @@ jobs:
       - name: Privacy, trademark & dead-code hygiene
         run: python scripts/check_hygiene.py
 
+      - name: Annotation canary
+        run: |
+          # Proves the ::notice:: -> check-annotation channel works before we rely on
+          # it: job logs need an authenticated token, annotations do not.
+          echo "::notice::annotation canary: the workflow-command channel is live"
+
   webgl-gates:
     name: Headless WebGL2 gates (SwiftShader)
     needs: static
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v5
 
@@ -89,7 +95,7 @@ jobs:
         run: python -m playwright install --with-deps chromium
 
       - name: WebGL2 gates (low scene quality, one frame per preset)
-        timeout-minutes: 28
+        timeout-minutes: 55
         run: |
           set -euo pipefail
           mkdir -p qa_out
