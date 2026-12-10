@@ -127,6 +127,21 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
     failures = []
     results = {'html': html_abs}
 
+    def _checkpoint(phase):
+        """Write a partial report after each expensive phase.
+
+        A runner that dies on its step timeout takes the job log with it, and the
+        log needs an authenticated token anyway. The uploaded report is the only
+        evidence of how far a killed software-rendering run actually got.
+        """
+        if not report_path:
+            return
+        results['partial'] = phase
+        results['errorCount'] = len(errors)
+        results['failures'] = list(failures)
+        results['ok'] = False
+        _write_report(results, report_path)
+
     try:
         with sync_playwright() as p:
             browser, ch = launch_browser(p, software_gl=software_gl)
@@ -172,6 +187,7 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
             results['bootMs'] = _ms(t0)
             results['externalRequests'] = ext_requests
             _anno(f'[boot] {results["bootMs"]}ms channel={ch}')
+            _checkpoint('boot')
 
             # Gate 1: Launch overlay + real DOM click START STAGE
             init_open = page.evaluate('() => window.__G.isSettingsOpen()')
@@ -281,6 +297,7 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
                 if qp.get('glErr', -1) != 0:
                     failures.append(f'Quality {q} glErr={qp.get("glErr")}')
             results['qualityPerf'] = qual_perf
+            _checkpoint('gate4')
 
             # Gate 5: 10-scene pixel liveness (7 biomes + cockpit + tunnel + bridge)
             # Pixels are read straight from the default framebuffer instead of page.screenshot():
@@ -320,6 +337,7 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
                     flush=True,
                 )
                 pixel_report.append({'scene': label, **st})
+                _checkpoint(f'gate5:{label}')
                 if save_shots:
                     sp = os.path.join(shot_dir, f'{label}.png')
                     try:
@@ -331,6 +349,7 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
                     failures.append(f'Scene {label} failed pixel liveness: {st}')
             _anno(f'[gate5] total={_ms(t_scenes)}ms scenes={len(pixel_report)}')
             results['scenePixels'] = pixel_report
+            _checkpoint('gate5')
 
             if save_shots and shot_paths:
                 cols, rows = 2, (len(shot_paths) + 1) // 2
@@ -418,6 +437,7 @@ def run_gates(html_path, out_dir=None, save_shots=False, software_gl=False, boot
     if ext_requests:
         failures.append(f'External network requests detected: {ext_requests[:3]}')
 
+    results.pop('partial', None)
     results['errorCount'] = len(errors)
     results['failures'] = failures
     results['ok'] = len(failures) == 0

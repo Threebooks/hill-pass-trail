@@ -64,6 +64,11 @@ Every verdict line is mirrored as a `::notice::` / `::error::` workflow command
 under `GITHUB_ACTIONS`, so a red run explains itself through the annotations API
 (`/check-runs/{id}/annotations`) even though job logs need an authenticated token.
 
+`verify_gates.py --report PATH` also rewrites PATH after boot, after the quality
+presets and after every scene, with `"partial": "<phase>"` while the run is still
+going. A job killed by its step timeout therefore still uploads a report that says
+which phase it died in, instead of an empty artifact.
+
 ## Feature Probe (`qa/probe_features.py`)
 
 `python qa/probe_features.py --shots qa_out` verifies the two player-facing features
