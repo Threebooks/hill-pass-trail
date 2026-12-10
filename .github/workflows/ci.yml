@@ -136,7 +136,7 @@ jobs:
         include:
           - probe: runtime
             script: qa/probe_runtime.py
-            args: --html index.html --seconds 4.0 --timeout 300
+            args: --html index.html --seconds 8.0 --timeout 300 --software-gl --viewport 640x360 --scene-quality low
           - probe: steering
             script: qa/probe_steering.py
             args: --html index.html --timeout 300
@@ -178,6 +178,17 @@ jobs:
           set -euo pipefail
           mkdir -p qa_out
           python ${{ matrix.script }} ${{ matrix.args }} 2>&1 | tee qa_out/${{ matrix.probe }}.log
+
+      - name: Summarize probe
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo '## Probe: ${{ matrix.probe }}'
+            echo '```'
+            tail -n 40 "qa_out/${{ matrix.probe }}.log" 2>/dev/null || echo '(no log)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload probe log
         if: always()

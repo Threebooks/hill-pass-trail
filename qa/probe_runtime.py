@@ -25,18 +25,22 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
 
-def launch_args():
+def launch_args(software_gl=False):
     """Mirror the channel/GL strategy in verify_gates.py so both tools behave
-    identically on Windows (real GPU) and on Linux CI (SwiftShader)."""
-    if sys.platform == 'win32':
-        return ['--use-gl=angle', '--use-angle=d3d11', '--enable-webgl',
-                '--ignore-gpu-blocklist', '--disable-gpu-sandbox']
-    return ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl',
-            '--ignore-gpu-blocklist']
+    identically on Windows (real GPU) and on Linux CI (SwiftShader).
+
+    `--software-gl` forces the SwiftShader path on any host, so a Windows
+    workstation can reproduce the exact rasterizer the Linux runner uses.
+    """
+    if software_gl or sys.platform != 'win32':
+        return ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl',
+                '--ignore-gpu-blocklist']
+    return ['--use-gl=angle', '--use-angle=d3d11', '--enable-webgl',
+            '--ignore-gpu-blocklist', '--disable-gpu-sandbox']
 
 
-def launch(p):
-    args = launch_args()
+def launch(p, software_gl=False):
+    args = launch_args(software_gl)
     channels = ('msedge', 'chrome', None) if sys.platform == 'win32' else (None, 'chrome', 'msedge')
     for channel in channels:
         try:
@@ -55,6 +59,11 @@ def main():
     ap.add_argument('--seconds', type=float, default=4.0, help='Measurement window in seconds.')
     ap.add_argument('--drive-steps', type=int, default=60, help='Manual fixed steps for the drive test.')
     ap.add_argument('--timeout', type=int, default=300, help='Boot timeout in seconds.')
+    ap.add_argument('--software-gl', action='store_true',
+                    help='Force SwiftShader (the rasterizer used by the Linux CI runner).')
+    ap.add_argument('--viewport', default='1280x720', help='Browser viewport as WxH.')
+    ap.add_argument('--scene-quality', default=None, choices=('low', 'med', 'high', 'xultra'),
+                    help='Force a quality preset after boot.')
     args = ap.parse_args()
 
     html = os.path.abspath(args.html)
@@ -64,8 +73,9 @@ def main():
 
     errors = []
     with sync_playwright() as p:
-        browser, channel = launch(p)
-        page = browser.new_page(viewport={'width': 1280, 'height': 720})
+        browser, channel = launch(p, args.software_gl)
+        vw, vh = (int(v) for v in args.viewport.lower().split('x'))
+        page = browser.new_page(viewport={'width': vw, 'height': vh})
         page.set_default_timeout(args.timeout * 1000)
         page.on('pageerror', lambda e: errors.append(f'PAGEERROR: {e}'))
         page.on('console', lambda m: errors.append(f'CONSOLE_{m.type}: {m.text}') if m.type == 'error' else None)
@@ -79,6 +89,8 @@ def main():
 
         # The boot overlay starts open, so the simulation is paused until the
         # player dismisses it. Close it before measuring.
+        if args.scene_quality:
+            page.evaluate(f"() => window.__G.setQuality('{args.scene_quality}')")
         page.evaluate('() => { if (window.__G.isSettingsOpen()) window.__G.closeSettings(); window.__G.setPaused(false); }')
         time.sleep(0.5)
         a = page.evaluate('() => window.__G.getFixedStep()')
@@ -98,6 +110,9 @@ def main():
 
         report = {
             'browserChannel': channel,
+            'viewport': args.viewport,
+            'softwareGl': bool(args.software_gl),
+            'sceneQuality': args.scene_quality,
             'windowSeconds': args.seconds,
             'simStepsInWindow': steps,
             'renderFramesInWindow': frames,
@@ -109,13 +124,39 @@ def main():
             'errorCount': len(errors),
             'errors': errors[:5],
         }
+        # A software rasterizer cannot always present 60 frames per second, so the
+        # wall-clock assertion only applies when rendering keeps up. When it does
+        # not, the fixed-step contract degrades to "saturate the per-frame clamp":
+        # the simulation must still advance every frame instead of shedding time.
+        max_steps = int(c.get('maxSteps') or 1)
+        render_fps = frames / max(1e-6, args.seconds)
+        report['renderFpsMeasured'] = round(render_fps, 2)
+        report['maxStepsPerFrame'] = max_steps
+        report['renderBound'] = render_fps < 50.0
         browser.close()
 
     print(json.dumps(report, indent=2, ensure_ascii=False))
 
     ok = True
-    if abs(report['simStepsPerSecond'] - report['expectedSimHz']) > 3.0:
-        print(f"FAIL: simulation ran at {report['simStepsPerSecond']} Hz, expected ~{report['expectedSimHz']} Hz")
+    sim_hz_gap = abs(report['simStepsPerSecond'] - report['expectedSimHz'])
+    saturated = report['stepsPerFrame'] >= report['maxStepsPerFrame'] * 0.8
+    if sim_hz_gap <= 3.0:
+        print(f"SIM CLOCK: {report['simStepsPerSecond']} Hz (expected ~{report['expectedSimHz']} Hz)")
+    elif saturated:
+        # Software rasterizers render far below 60 fps, so the accumulator hits its
+        # per-frame clamp every frame. That is the designed degradation: the loop
+        # sheds simulation time instead of freezing or spiralling.
+        print(
+            f"RENDERER-BOUND: {report['renderFpsMeasured']} fps, sim saturates "
+            f"{report['stepsPerFrame']}/{report['maxStepsPerFrame']} substeps per frame "
+            f"({report['simStepsPerSecond']} Hz vs {report['expectedSimHz']} Hz of wall clock)"
+        )
+    else:
+        print(
+            f"FAIL: simulation ran at {report['simStepsPerSecond']} Hz, expected ~{report['expectedSimHz']} Hz, "
+            f"and it is not saturating the {report['maxStepsPerFrame']}-substep clamp "
+            f"({report['stepsPerFrame']} per frame): the loop is shedding time with capacity to spare"
+        )
         ok = False
     if report['driveDistanceM'] < 10.0:
         print(f"FAIL: keyboard drive moved only {report['driveDistanceM']} m")

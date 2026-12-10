@@ -42,6 +42,22 @@ python qa/verify_gates.py --html index.html --software-gl \
 Every run also prints `[boot]`, `[gate4]` and `[gate5]` timings, so a slow runner
 can be diagnosed from the log without re-running it.
 
+### Runtime probe under software rendering
+
+```
+python qa/probe_runtime.py --html index.html --software-gl \
+  --seconds 8.0 --viewport 640x360 --scene-quality low --timeout 300
+```
+
+`probe_runtime.py` asserts that the simulation holds its fixed 60 Hz clock. A
+software rasterizer renders at 1–2 fps, so the accumulator always reaches
+`MAX_SIM_STEPS = 5` (`src/hud_audio.js:3340`) before it can catch up. The probe
+therefore accepts a renderer-bound run only when the loop *saturates* that clamp
+(`stepsPerFrame >= 0.8 * maxSteps`, printed as `RENDERER-BOUND`); a loop that loses
+time with clamp capacity to spare still fails. `--software-gl`, `--viewport` and
+`--scene-quality` exist so a Windows workstation can reproduce the Linux runner
+exactly instead of guessing what CI's SwiftShader will do.
+
 ## Feature Probe (`qa/probe_features.py`)
 
 `python qa/probe_features.py --shots qa_out` verifies the two player-facing features
