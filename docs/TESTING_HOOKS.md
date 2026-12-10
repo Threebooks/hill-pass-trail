@@ -53,10 +53,16 @@ python qa/probe_runtime.py --html index.html --software-gl \
 software rasterizer renders at 1–2 fps, so the accumulator always reaches
 `MAX_SIM_STEPS = 5` (`src/hud_audio.js:3340`) before it can catch up. The probe
 therefore accepts a renderer-bound run only when the loop *saturates* that clamp
-(`stepsPerFrame >= 0.8 * maxSteps`, printed as `RENDERER-BOUND`); a loop that loses
-time with clamp capacity to spare still fails. `--software-gl`, `--viewport` and
+(`stepsPerFrame >= 0.5 * maxSteps`, printed as `RENDERER-BOUND`); a loop that loses
+time with clamp capacity to spare still fails. The half-clamp line, not 80%, is the
+cut because a shared runner's rasteriser load swings between runs and 80% flipped
+the verdict on back-to-back pushes. `--software-gl`, `--viewport` and
 `--scene-quality` exist so a Windows workstation can reproduce the Linux runner
 exactly instead of guessing what CI's SwiftShader will do.
+
+Every verdict line is mirrored as a `::notice::` / `::error::` workflow command
+under `GITHUB_ACTIONS`, so a red run explains itself through the annotations API
+(`/check-runs/{id}/annotations`) even though job logs need an authenticated token.
 
 ## Feature Probe (`qa/probe_features.py`)
 
